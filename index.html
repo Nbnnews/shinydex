@@ -931,6 +931,7 @@ select#lang {
   SV.fr[3] = "Recevoir un lien"; SV.fr[4] = "Un lien de connexion a été envoyé à {e}. Ouvre-le sur cet appareil pour te connecter.";
   SV.en[3] = "Get a link"; SV.en[4] = "A sign-in link was sent to {e}. Open it on this device to sign in.";
   Object.keys(SV).forEach(function (l) { if (l !== "fr" && l !== "en") { SV[l][3] = SV.en[3]; SV[l][4] = SV.en[4]; } });
+  Object.keys(SV).forEach(function (l) { T[l].syncRate = l === "fr" ? "Trop de demandes d'e-mail pour le moment. Réessaie dans un moment." : "Too many email requests right now. Try again in a while."; });
   Object.keys(SV).forEach(function (l) { SK.forEach(function (k, i) { T[l][k] = SV[l][i]; }); });
 
   function getMeta() { var m = lsGet(SYNC_META_KEY); return m && typeof m === "object" ? m : { uid: null, last: 0, dirty: false, changedAt: 0 }; }
@@ -1052,7 +1053,7 @@ select#lang {
     setMsg("");
     var r;
     try { r = await sb.auth.signInWithOtp({ email: em, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } }); } catch (er) { r = { error: er }; }
-    if (r.error) { setMsg(t("syncMailErr")); return; }
+    if (r.error) { setMsg(r.error.status === 429 || r.error.code === "over_email_send_rate_limit" ? t("syncRate") : t("syncMailErr")); return; }
     setMsg(t("syncCodeHelp").replace("{e}", function () { return em; }));
   });
   $("sync-form-code").addEventListener("submit", async function (e) {
