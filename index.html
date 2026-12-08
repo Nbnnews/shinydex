@@ -46,6 +46,35 @@
   color-scheme: dark;
 }
 
+/* Styles d'interface (choisis dans les réglages) */
+:root[data-style="dex"] {
+  color-scheme: light; --bg: #FBF3E0; --surface: #FFFFFF; --surface-2: #F1E4C3; --line: #2B1B1B; --fg: #231515; --fg-dim: #6A4F4F;
+  --accent: #D32F2F; --accent-ink: #FFFFFF; --foil-text: #8A5300; --foil-bg: #FFE9A8; --danger: #8E1B1B;
+}
+:root[data-style="dex"] .open, :root[data-style="dex"] .detail, :root[data-style="dex"] .setp, :root[data-style="dex"] .bulk { border-width: 2px; box-shadow: 3px 3px 0 var(--line); }
+:root[data-style="dex"] .open { border-radius: 10px; }
+:root[data-style="night"] {
+  color-scheme: dark; --bg: #05070D; --surface: #0D1220; --surface-2: #151C30; --line: #222B45; --fg: #EAF0FF; --fg-dim: #8A96B8;
+  --accent: #22D3EE; --accent-ink: #021016; --foil-a: #FFD166; --foil-b: #FF9F1C; --foil-text: #FFD166; --foil-bg: #241C08; --danger: #FF8A8A;
+}
+:root[data-style="night"] .open:hover, :root[data-style="night"] .tile.sel .open { box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgba(34, 211, 238, .35); }
+:root[data-style="night"] .tile.got .open { box-shadow: 0 0 16px rgba(255, 159, 28, .28); }
+:root[data-style="paper"] {
+  color-scheme: light; --bg: #FFFFFF; --surface: #FFFFFF; --surface-2: #F3F2EE; --line: #E6E3DC; --fg: #1C1B19; --fg-dim: #6B675F;
+  --accent: #1C1B19; --accent-ink: #FFFFFF; --foil-bg: #FFF6DA; --font-display: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+}
+:root[data-style="paper"] .open { border-color: transparent; border-radius: 18px; background: transparent; }
+:root[data-style="paper"] .open:hover { background: var(--surface-2); transform: none; }
+:root[data-style="paper"] .tile.got .open { background: var(--foil-bg); border-color: transparent; }
+:root[data-style="retro"] {
+  color-scheme: light; --bg: #9BBC0F; --surface: #8BAC0F; --surface-2: #7A9B0E; --line: #306230; --fg: #0F380F; --fg-dim: #306230;
+  --accent: #0F380F; --accent-ink: #9BBC0F; --foil-a: #CADC9F; --foil-b: #0F380F; --foil-text: #0F380F; --foil-bg: #CADC9F; --danger: #0F380F;
+  --font-display: var(--font-mono); --font-body: var(--font-mono);
+}
+:root[data-style="retro"] * { border-radius: 0 !important; }
+:root[data-style="retro"] .art img { image-rendering: pixelated; }
+:root[data-style="retro"] .open, :root[data-style="retro"] .detail { border-width: 2px; }
+
 * { box-sizing: border-box; }
 html { background: var(--bg); }
 body {
@@ -55,7 +84,7 @@ body {
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
-.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 22px; }
+.wrap { max-width: none; margin: 0 auto; display: grid; gap: 22px; }
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
@@ -123,7 +152,7 @@ select#lang {
 .sbmsg:empty { display: none; }
 
 /* Corps */
-.main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; align-items: start; }
+.main { display: block; }
 .meta { color: var(--fg-dim); font-size: 13.5px; margin-bottom: 12px; }
 .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--art, 84px) + 28px), 1fr)); gap: 10px; }
 
@@ -194,11 +223,15 @@ select#lang {
 .empty button { margin-top: 10px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 12px; font-weight: 600; }
 
 /* Fiche détail */
+.backdrop { position: fixed; inset: 0; z-index: 25; background: rgba(8, 10, 16, .55); }
 .detail {
-  position: sticky; top: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
-  padding: 18px; display: grid; gap: 16px; min-width: 0; max-height: calc(100vh - 32px); overflow-y: auto;
+  position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(600px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: 18px; display: grid; gap: 16px; min-width: 0; box-shadow: 0 24px 70px rgba(0, 0, 0, .45);
 }
-.detail .close { display: none; }
+.detail:not([data-open="true"]) { display: none; }
+.detail .close { justify-self: end; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 4px 12px; }
 .detail .hint { color: var(--fg-dim); margin: 0; }
 .dname { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 28px; line-height: 1.05; overflow-wrap: anywhere; }
 .dmeta { margin: 4px 0 0; color: var(--fg-dim); font-size: 13.5px; }
@@ -255,17 +288,6 @@ select#lang {
   .main { grid-template-columns: minmax(0, 1fr); }
   .head { grid-template-columns: 1fr; align-items: start; }
   .frow { grid-template-columns: 1fr; }
-  .detail {
-    position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 20;
-    border-radius: 16px 16px 0 0; max-height: 78vh; overflow-y: auto;
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
-    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-    box-shadow: 0 -10px 30px rgba(0, 0, 0, .25); transform: translateY(110%); transition: transform .22s ease;
-    visibility: hidden;
-  }
-  .detail[data-open="true"] { transform: none; visibility: visible; }
-  .detail .close { display: block; justify-self: end; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 4px 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .open, .bar > i, .detail { transition: none; }
@@ -319,6 +341,7 @@ select#lang {
     <div class="opt"><label class="toggle"><input type="checkbox" id="o-ot"><span id="t-o-ot"></span></label><small id="d-o-ot"></small></div>
     <div class="opt"><label class="toggle"><input type="checkbox" id="o-ball"><span id="t-o-ball"></span></label><small id="d-o-ball"></small></div>
     <div class="opt"><label class="dfield" for="o-size"><span><span id="t-o-size"></span> : <output id="v-size"></output> px</span></label><input type="range" id="o-size" min="56" max="144" step="4"></div>
+    <div class="opt"><label class="dfield" for="o-style"><span id="t-o-style"></span></label><select id="o-style"></select></div>
     <p class="gnote" id="t-csv"></p>
   </section>
 
@@ -347,7 +370,8 @@ select#lang {
       <ul class="grid" id="grid"></ul>
       <div class="empty" id="empty" hidden><span id="empty-text"></span><br><button type="button" id="reset"></button></div>
     </section>
-    <aside class="detail" id="detail"></aside>
+    <div class="backdrop" id="backdrop" hidden></div>
+    <aside class="detail" id="detail" role="dialog" aria-modal="true"></aside>
   </div>
 
   <details class="diag" id="diag">
@@ -439,7 +463,9 @@ select#lang {
   var COSM_BASE = 1000000, FEMALE_BASE = 2000000;
   var ITEM = SPR.replace("/pokemon/", "/items/");
   var SETKEYS = ["gender", "cosm", "ot", "ball"];
-  var settings = { gender: 0, cosm: 0, ot: 0, ball: 0, size: 84 };
+  var STYLES = ["classic", "dex", "night", "paper", "retro"];
+  var settings = { gender: 0, cosm: 0, ot: 0, ball: 0, size: 84, style: "classic" };
+  function applyStyle() { var r = document.documentElement; if (!r) return; if (settings.style === "classic") { if (r.removeAttribute) r.removeAttribute("data-style"); } else if (r.setAttribute) r.setAttribute("data-style", settings.style); }
   function clampSize(v) { v = Math.round(Number(v)); return v >= 56 && v <= 144 ? v : 84; }
   function applySize() { var st = document.documentElement.style; if (st && st.setProperty) st.setProperty("--art", settings.size + "px"); }
   var details = {};
@@ -468,7 +494,8 @@ select#lang {
     var st = lsGet(SET_KEY);
     if (st && typeof st === "object") SETKEYS.forEach(function (k) { settings[k] = st[k] ? 1 : 0; });
     if (st && st.size) settings.size = clampSize(st.size);
-    applySize();
+    if (st && STYLES.indexOf(st.style) >= 0) settings.style = st.style;
+    applySize(); applyStyle();
     details = cleanDetails(lsGet(DET_KEY));
   })();
   function saveSettings() { lsSet(SET_KEY, settings); markDirty(); }
@@ -503,7 +530,7 @@ select#lang {
       optGender: "Différences de genre", optGenderD: "Ajoute les formes femelles visibles (Pikachu, Hippopotas…). Le mâle reste l'entrée de base.",
       optCosm: "Formes alternatives cosmétiques", optCosmD: "Flabébé (rouge, jaune, bleu…), Zarbi, Prismillon, Couafarel… Pas les formes régionales (Alola, Galar…), déjà incluses.",
       optOt: "Dresseur d'origine", optOtD: "Ajoute un champ « dresseur d'origine » sur chaque shiny obtenu.",
-      optSize: "Taille des tuiles", optBall: "Poké Ball", optBallD: "Ajoute le choix de la Ball dans laquelle chaque shiny a été capturé.",
+      optSize: "Taille des tuiles", optStyle: "Style de l'interface", st_classic: "Classique (clair/sombre auto)", st_dex: "Pokédex rouge", st_night: "Nuit néon", st_paper: "Papier minimal", st_retro: "Rétro Game Boy", optBall: "Poké Ball", optBallD: "Ajoute le choix de la Ball dans laquelle chaque shiny a été capturé.",
       ballL: "Poké Ball", ballNone: "— Aucune —", otL: "Dresseur d'origine", fFemale: "Femelle", fMale: "Mâle", fCosm: "Forme cosmétique",
       bulkT: "Marquage par lot", bulkN: "S'applique aux {n} Pokémon actuellement affichés (selon tes filtres).", bulkAsk: "Appliquer à {n} Pokémon affichés ?",
       bShiny: "Marquer shiny obtenu", bUnshiny: "Retirer le shiny", bCap: "Marquer capturé", bUncap: "Retirer capturé", bEx: "Exclure", bUnex: "Réinclure",
@@ -513,7 +540,7 @@ select#lang {
       optGender: "Gender differences", optGenderD: "Adds the visible female forms (Pikachu, Hippopotas…). The male stays the base entry.",
       optCosm: "Cosmetic alternate forms", optCosmD: "Flabébé (red, yellow, blue…), Unown, Vivillon, Furfrou… Not regional forms (Alola, Galar…), already included.",
       optOt: "Original trainer", optOtD: "Adds an original trainer field on every shiny you own.",
-      optSize: "Tile size", optBall: "Poké Ball", optBallD: "Adds a choice of the Ball each shiny was caught in.",
+      optSize: "Tile size", optStyle: "Interface style", st_classic: "Classic (auto light/dark)", st_dex: "Red Pokédex", st_night: "Neon night", st_paper: "Minimal paper", st_retro: "Retro Game Boy", optBall: "Poké Ball", optBallD: "Adds a choice of the Ball each shiny was caught in.",
       ballL: "Poké Ball", ballNone: "— None —", otL: "Original trainer", fFemale: "Female", fMale: "Male", fCosm: "Cosmetic form",
       bulkT: "Bulk marking", bulkN: "Applies to the {n} Pokémon currently shown (per your filters).", bulkAsk: "Apply to {n} shown Pokémon?",
       bShiny: "Mark shiny owned", bUnshiny: "Remove shiny", bCap: "Mark caught", bUncap: "Remove caught", bEx: "Exclude", bUnex: "Include again",
@@ -903,13 +930,17 @@ select#lang {
     var p = selected && entry(selected);
     if (!p) {
       el.dataset.open = "false";
-      el.innerHTML = '<p class="hint">' + esc(t("pick")) + "</p>";
+      el.innerHTML = "";
+      var bd0 = $("backdrop"); if (bd0) bd0.hidden = true;
+      if (document.body && document.body.style) document.body.style.overflow = "";
       return;
     }
     var x = excluded.has(p.id), g = caught.has(p.id) && !x, c = cat(p);
     var o = !x && !g && owned.has(p.id), dn = !x && hasN(p.id);
     var A = SPR + "other/official-artwork/";
     el.dataset.open = "true";
+    var bd1 = $("backdrop"); if (bd1) bd1.hidden = false;
+    if (document.body && document.body.style) document.body.style.overflow = "hidden";
     el.innerHTML = '<button type="button" class="close" data-act="close">' + esc(t("close")) + "</button>" +
       "<div><h2 class=\"dname\">" + esc(nameOf(p)) + '</h2><p class="dmeta"><b>#' + pad(p.b) + "</b> · " + esc(t("gen")) + " " + roman(p.g) + (p.f ? " · " + esc(formLabel(p)) : "") + (c ? " · " + esc(t(c === "leg" ? "legS" : "mythS")) : "") + "</p>" +
       '<p class="status' + (g ? " got" : "") + '">' + esc(x ? t("exS") : g ? t("gotS") : o ? t("capS") : t("notS")) + "</p></div>" +
@@ -971,6 +1002,7 @@ select#lang {
       f[grp] = grp === "gen" ? Number(v) : v;
       render(); return;
     }
+    if (e.target.id === "backdrop") { selected = null; render(); renderDetail(); return; }
     var act = e.target.closest("[data-act]");
     if (act) {
       var a = act.dataset.act, tile = act.closest(".tile");
@@ -1046,7 +1078,8 @@ select#lang {
     var set = function (id, k) { var el = $(id); if (el) el.textContent = t(k); };
     set("b-settings", "setBtn"); set("t-set-title", "setTitle"); set("t-set-help", "setHelp"); set("t-csv", "csvHelp");
     set("t-o-gender", "optGender"); set("d-o-gender", "optGenderD"); set("t-o-cosm", "optCosm"); set("d-o-cosm", "optCosmD");
-    set("t-o-ot", "optOt"); set("d-o-ot", "optOtD"); set("t-o-ball", "optBall"); set("d-o-ball", "optBallD"); set("t-o-size", "optSize");
+    set("t-o-ot", "optOt"); set("d-o-ot", "optOtD"); set("t-o-ball", "optBall"); set("d-o-ball", "optBallD"); set("t-o-size", "optSize"); set("t-o-style", "optStyle");
+    var ss = $("o-style"); if (ss) ss.innerHTML = STYLES.map(function (k) { return '<option value="' + k + '">' + esc(t("st_" + k)) + "</option>"; }).join("");
     set("t-bulk", "bulkT"); set("b-export-csv", "expCsv");
     $("bulk-btns").innerHTML = BULK_OPS.map(function (o) { return '<button type="button" data-act="bulk" data-op="' + o[0] + '">' + esc(t(o[1])) + "</button>"; }).join("");
     syncSettingsUI();
@@ -1055,13 +1088,14 @@ select#lang {
     SETKEYS.forEach(function (k) { var el = $("o-" + k); if (el) el.checked = !!settings[k]; });
     var sz = $("o-size"); if (sz) sz.value = settings.size;
     var vs = $("v-size"); if (vs) vs.textContent = settings.size;
-    applySize();
+    var so = $("o-style"); if (so) so.value = settings.style;
+    applySize(); applyStyle();
   }
   function applyExtra(x, replace) {
     if (!x || typeof x !== "object") return;
     var d = cleanDetails(x.details);
     if (replace) details = d; else Object.keys(d).forEach(function (k) { if (!details[k]) details[k] = d[k]; });
-    if (replace && x.settings && typeof x.settings === "object") { SETKEYS.forEach(function (k) { settings[k] = x.settings[k] ? 1 : 0; }); if (x.settings.size) settings.size = clampSize(x.settings.size); }
+    if (replace && x.settings && typeof x.settings === "object") { SETKEYS.forEach(function (k) { settings[k] = x.settings[k] ? 1 : 0; }); if (x.settings.size) settings.size = clampSize(x.settings.size); if (STYLES.indexOf(x.settings.style) >= 0) settings.style = x.settings.style; }
     lsSet(DET_KEY, details); lsSet(SET_KEY, settings);
     syncSettingsUI();
     if (settings.ball) loadBallNames();
@@ -1088,11 +1122,15 @@ select#lang {
     if (settings.ot) h += '<label class="dfield"><span>' + esc(t("otL")) + '</span><input id="d-ot" type="text" maxlength="40" value="' + esc(d.o) + '" autocomplete="off"></label>';
     return h;
   }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && selected) { selected = null; render(); renderDetail(); }
+  });
   document.addEventListener("input", function (e) {
     if (e.target && e.target.id === "o-size") { settings.size = clampSize(e.target.value); var vs = $("v-size"); if (vs) vs.textContent = settings.size; applySize(); }
   });
   document.addEventListener("change", function (e) {
     var id = e.target && e.target.id;
+    if (id === "o-style") { settings.style = STYLES.indexOf(e.target.value) >= 0 ? e.target.value : "classic"; saveSettings(); syncSettingsUI(); return; }
     if (id === "o-size") { settings.size = clampSize(e.target.value); saveSettings(); syncSettingsUI(); return; }
     if (id === "d-ball" || id === "d-ot") {
       if (!selected) return;
