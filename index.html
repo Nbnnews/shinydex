@@ -927,6 +927,10 @@ select#lang {
     "zh-Hans": ["跨设备同步", "使用邮箱登录，即可在所有设备上找回你的收藏。", "电子邮箱", "获取验证码", "验证码已发送至 {e}，请在下方输入。", "邮件中的验证码", "确认", "更换邮箱", "已登录：{e}", "上次同步：{h}", "正在同步…", "退出登录", "暂时无法同步，下次操作时会重试。", "验证码错误或已过期。", "发送失败。请检查邮箱地址，几分钟后再试。"],
     "zh-Hant": ["跨裝置同步", "使用電子郵件登入，即可在所有裝置上找回你的收藏。", "電子郵件", "取得驗證碼", "驗證碼已寄至 {e}，請在下方輸入。", "郵件中的驗證碼", "確認", "更換電子郵件", "已登入：{e}", "上次同步：{h}", "正在同步…", "登出", "暫時無法同步，下次操作時會重試。", "驗證碼錯誤或已過期。", "寄送失敗。請檢查電子郵件地址，幾分鐘後再試。"]
   };
+  // Connexion par lien magique : l'e-mail contient un lien, pas de code à saisir.
+  SV.fr[3] = "Recevoir un lien"; SV.fr[4] = "Un lien de connexion a été envoyé à {e}. Ouvre-le sur cet appareil pour te connecter.";
+  SV.en[3] = "Get a link"; SV.en[4] = "A sign-in link was sent to {e}. Open it on this device to sign in.";
+  Object.keys(SV).forEach(function (l) { if (l !== "fr" && l !== "en") { SV[l][3] = SV.en[3]; SV[l][4] = SV.en[4]; } });
   Object.keys(SV).forEach(function (l) { SK.forEach(function (k, i) { T[l][k] = SV[l][i]; }); });
 
   function getMeta() { var m = lsGet(SYNC_META_KEY); return m && typeof m === "object" ? m : { uid: null, last: 0, dirty: false, changedAt: 0 }; }
@@ -1025,7 +1029,7 @@ select#lang {
   }
   function bootSync() {
     if (!window.supabase || !window.supabase.createClient) { setMsg(t("syncErr")); return; }
-    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     sb.auth.onAuthStateChange(function (ev, session) { handleSession(session); });
     sb.auth.getSession().then(function (r) { handleSession(r && r.data ? r.data.session : null); }).catch(function () {});
   }
@@ -1047,11 +1051,9 @@ select#lang {
     if (!sb || !em) return;
     setMsg("");
     var r;
-    try { r = await sb.auth.signInWithOtp({ email: em, options: { shouldCreateUser: true } }); } catch (er) { r = { error: er }; }
+    try { r = await sb.auth.signInWithOtp({ email: em, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } }); } catch (er) { r = { error: er }; }
     if (r.error) { setMsg(t("syncMailErr")); return; }
-    pendingEmail = em; syncStep = "code"; renderSyncUI();
     setMsg(t("syncCodeHelp").replace("{e}", function () { return em; }));
-    $("sync-code").focus();
   });
   $("sync-form-code").addEventListener("submit", async function (e) {
     e.preventDefault();
