@@ -163,13 +163,21 @@ select#lang {
 .sbb.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .sbmsg { margin: 0; font-size: 13px; color: var(--fg-dim); }
 .sbmsg:empty { display: none; }
-.score .syncbar { gap: 6px; padding: 8px 10px; border-radius: 10px; margin: 4px 0; }
-.score .sbt { gap: 2px 8px; }
-.score .sbt b { font-size: 13px; }
-.score .sbt span, .score .sbrow span, .score .sbmsg { font-size: 11.5px; }
-.score .sbrow { gap: 6px; }
-.score .sbrow input { flex: 1 1 110px; padding: 6px 8px; font-size: 13px; }
-.score .sbb { padding: 5px 10px; font-size: 12.5px; }
+.menu .syncbar { gap: 6px; padding: 8px 10px; border-radius: 10px; margin: 4px 0; }
+.menu .sbt { gap: 2px 8px; }
+.menu .sbt b { font-size: 13px; }
+.menu .sbt span, .menu .sbrow span, .menu .sbmsg { font-size: 11.5px; }
+.menu .sbrow { gap: 6px; }
+.menu .sbrow input { flex: 1 1 110px; padding: 6px 8px; font-size: 13px; }
+.menu .sbb { padding: 5px 10px; font-size: 12.5px; }
+.burger { justify-self: end; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; width: 44px; height: 40px; display: grid; place-items: center; }
+#menubd { z-index: 35; }
+.menu { position: fixed; z-index: 40; top: 12px; right: 12px; width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, .4); }
+.menu .mtop { display: flex; justify-content: flex-end; }
+.menu .close { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 4px 12px; }
+.menu .langrow { margin-bottom: 0; }
+.menu .setp { border: 0; padding: 0; background: none; }
 
 /* Corps */
 .main { display: block; }
@@ -307,7 +315,7 @@ select#lang {
 @media (max-width: 899px) {
   .main { grid-template-columns: minmax(0, 1fr); }
   .head { grid-template-columns: 1fr; align-items: start; }
-  .score { justify-self: start; }
+  .score { justify-self: stretch; width: 100%; }
   .frow { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -322,29 +330,46 @@ select#lang {
       <h1>Shiny<span class="foil">dex</span></h1>
     </div>
     <div class="score">
-      <div class="langrow"><label for="lang" id="t-lang"></label><select id="lang"></select></div>
-      <button type="button" class="gear" id="b-settings" aria-expanded="false" aria-controls="setp"></button>
-      <section class="syncbar" id="syncbar" hidden aria-labelledby="t-sync-title">
-        <div class="sbt"><b id="t-sync-title"></b><span id="sync-help"></span></div>
-        <form class="sbrow" id="sync-form-email">
-          <input id="sync-email" type="email" required autocomplete="email" inputmode="email">
-          <button type="submit" class="sbb pri" id="sync-send"></button>
-        </form>
-        <form class="sbrow" id="sync-form-code" hidden>
-          <input id="sync-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9 ]*" required>
-          <button type="submit" class="sbb pri" id="sync-verify"></button>
-          <button type="button" class="sbb" id="sync-change"></button>
-        </form>
-        <div class="sbrow" id="sync-in" hidden>
-          <span id="sync-as"></span><span id="sync-last"></span>
-          <button type="button" class="sbb" id="sync-out"></button>
-        </div>
-        <p class="sbmsg" id="sync-msg" role="status"></p>
-      </section>
+      <button type="button" class="burger" id="b-menu" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button>
       <div class="prog"><div class="pl"><span id="t-dex"></span><b><span id="n-dex">0</span> / <span id="n-dex-all">0</span></b></div><div class="bar dexbar"><i id="bar-dex"></i></div></div>
       <div class="prog" aria-live="polite"><div class="pl"><span id="t-shiny"></span><b><span id="n-got">0</span> / <span id="n-all">0</span></b></div><div class="bar"><i id="bar"></i></div></div>
     </div>
   </header>
+
+  <aside class="menu" id="menu" hidden role="dialog" aria-label="Menu">
+    <div class="mtop"><button type="button" class="close" id="b-menu-close"></button></div>
+    <div class="langrow"><label for="lang" id="t-lang"></label><select id="lang"></select></div>
+    <section class="syncbar" id="syncbar" hidden aria-labelledby="t-sync-title">
+      <div class="sbt"><b id="t-sync-title"></b><span id="sync-help"></span></div>
+      <form class="sbrow" id="sync-form-email">
+        <input id="sync-email" type="email" required autocomplete="email" inputmode="email">
+        <button type="submit" class="sbb pri" id="sync-send"></button>
+      </form>
+      <form class="sbrow" id="sync-form-code" hidden>
+        <input id="sync-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9 ]*" required>
+        <button type="submit" class="sbb pri" id="sync-verify"></button>
+        <button type="button" class="sbb" id="sync-change"></button>
+      </form>
+      <div class="sbrow" id="sync-in" hidden>
+        <span id="sync-as"></span><span id="sync-last"></span>
+        <button type="button" class="sbb" id="sync-out"></button>
+      </div>
+      <p class="sbmsg" id="sync-msg" role="status"></p>
+    </section>
+    <section class="setp" id="setp" aria-labelledby="t-set-title">
+      <h2 id="t-set-title"></h2>
+      <p class="gnote" id="t-set-help"></p>
+      <div class="opt"><label class="toggle"><input type="checkbox" id="o-gender"><span id="t-o-gender"></span></label><small id="d-o-gender"></small></div>
+      <div class="opt"><label class="toggle"><input type="checkbox" id="o-cosm"><span id="t-o-cosm"></span></label><small id="d-o-cosm"></small></div>
+      <div class="opt"><label class="toggle"><input type="checkbox" id="o-ot"><span id="t-o-ot"></span></label><small id="d-o-ot"></small></div>
+      <div class="opt"><label class="toggle"><input type="checkbox" id="o-ball"><span id="t-o-ball"></span></label><small id="d-o-ball"></small></div>
+      <div class="opt"><label class="dfield" for="o-size"><span><span id="t-o-size"></span> : <output id="v-size"></output> px</span></label><input type="range" id="o-size" min="56" max="144" step="4"></div>
+      <div class="opt"><label class="dfield" for="o-style"><span id="t-o-style"></span></label><select id="o-style"></select></div>
+      <div class="opt"><label class="dfield" for="o-sprite"><span id="t-o-sprite"></span></label><select id="o-sprite"></select></div>
+      <p class="gnote" id="t-csv"></p>
+    </section>
+  </aside>
+  <div class="backdrop" id="menubd" hidden></div>
 
   <div class="loader" id="loader" hidden>
     <span id="loader-text"></span>
@@ -352,17 +377,6 @@ select#lang {
   </div>
   <div class="err" id="err" hidden><span id="err-text"></span><button type="button" id="retry"></button></div>
 
-  <section class="setp" id="setp" hidden aria-labelledby="t-set-title">
-    <h2 id="t-set-title"></h2>
-    <p class="gnote" id="t-set-help"></p>
-    <div class="opt"><label class="toggle"><input type="checkbox" id="o-gender"><span id="t-o-gender"></span></label><small id="d-o-gender"></small></div>
-    <div class="opt"><label class="toggle"><input type="checkbox" id="o-cosm"><span id="t-o-cosm"></span></label><small id="d-o-cosm"></small></div>
-    <div class="opt"><label class="toggle"><input type="checkbox" id="o-ot"><span id="t-o-ot"></span></label><small id="d-o-ot"></small></div>
-    <div class="opt"><label class="toggle"><input type="checkbox" id="o-ball"><span id="t-o-ball"></span></label><small id="d-o-ball"></small></div>
-    <div class="opt"><label class="dfield" for="o-size"><span><span id="t-o-size"></span> : <output id="v-size"></output> px</span></label><input type="range" id="o-size" min="56" max="144" step="4"></div>
-    <div class="opt"><label class="dfield" for="o-style"><span id="t-o-style"></span></label><select id="o-style"></select></div>
-    <p class="gnote" id="t-csv"></p>
-  </section>
 
   <section class="gens" aria-labelledby="l-gens">
     <h2 id="l-gens"></h2>
@@ -483,7 +497,7 @@ select#lang {
   var ITEM = SPR.replace("/pokemon/", "/items/");
   var SETKEYS = ["gender", "cosm", "ot", "ball"];
   var STYLES = ["classic", "dex", "tokyo", "paper", "retro"];
-  var settings = { gender: 0, cosm: 0, ot: 0, ball: 0, size: 84, style: "classic" };
+  var settings = { gender: 0, cosm: 0, ot: 0, ball: 0, size: 84, style: "classic", sprite: "2d" };
   function applyStyle() { var r = document.documentElement; if (!r) return; if (settings.style === "classic") { if (r.removeAttribute) r.removeAttribute("data-style"); } else if (r.setAttribute) r.setAttribute("data-style", settings.style); }
   function clampSize(v) { v = Math.round(Number(v)); return v >= 56 && v <= 144 ? v : 84; }
   function applySize() { var st = document.documentElement.style; if (st && st.setProperty) st.setProperty("--art", settings.size + "px"); }
@@ -514,6 +528,7 @@ select#lang {
     if (st && typeof st === "object") SETKEYS.forEach(function (k) { settings[k] = st[k] ? 1 : 0; });
     if (st && st.size) settings.size = clampSize(st.size);
     if (st && STYLES.indexOf(st.style) >= 0) settings.style = st.style;
+    if (st && (st.sprite === "2d" || st.sprite === "3d")) settings.sprite = st.sprite;
     applySize(); applyStyle();
     details = cleanDetails(lsGet(DET_KEY));
   })();
@@ -538,8 +553,9 @@ select#lang {
     if (id >= COSM_BASE && id < FEMALE_BASE) { cosmList(); return cosmMap.map[id]; }
     return S[id];
   }
-  function spr(p, shiny) { return SPR + (shiny ? "shiny/" : "") + (p.sp || p.id) + ".png"; }
-  function big(p, shiny) { return p.sp ? spr(p, shiny) : SPR + "other/official-artwork/" + (shiny ? "shiny/" : "") + p.id + ".png"; }
+  function spr2(p, shiny) { return SPR + (shiny ? "shiny/" : "") + (p.sp || p.id) + ".png"; }
+  function spr(p, shiny) { return settings.sprite === "3d" ? SPR + "other/home/" + (shiny ? "shiny/" : "") + (p.sp || p.id) + ".png" : spr2(p, shiny); }
+  function big(p, shiny) { return settings.sprite === "3d" ? spr(p, shiny) : p.sp ? spr2(p, shiny) : SPR + "other/official-artwork/" + (shiny ? "shiny/" : "") + p.id + ".png"; }
   function ballBadge(p) {
     var d = details[p.id];
     return settings.ball && d && d.b && caught.has(p.id) ? '<img class="ballb" src="' + ITEM + d.b + '.png" alt="" width="84" height="84">' : "";
@@ -549,7 +565,7 @@ select#lang {
       optGender: "Différences de genre", optGenderD: "Ajoute les formes femelles visibles (Pikachu, Hippopotas…). Le mâle reste l'entrée de base.",
       optCosm: "Formes alternatives cosmétiques", optCosmD: "Flabébé (rouge, jaune, bleu…), Zarbi, Prismillon, Couafarel… Pas les formes régionales (Alola, Galar…), déjà incluses.",
       optOt: "Dresseur d'origine", optOtD: "Ajoute un champ « dresseur d'origine » sur chaque shiny obtenu.",
-      optSize: "Taille des tuiles", optStyle: "Style de l'interface", st_classic: "Classique (clair/sombre auto)", st_dex: "Pokédex rouge", st_tokyo: "Néo Tokyo", st_paper: "Papier minimal", st_retro: "Rétro Game Boy", optBall: "Poké Ball", optBallD: "Ajoute le choix de la Ball dans laquelle chaque shiny a été capturé.",
+      optSize: "Taille des tuiles", optStyle: "Style de l'interface", optSprite: "Sprites des Pokémon", sp_2d: "2D (classique)", sp_3d: "3D (rendus HOME)", st_classic: "Classique (clair/sombre auto)", st_dex: "Pokédex rouge", st_tokyo: "Néo Tokyo", st_paper: "Papier minimal", st_retro: "Rétro Game Boy", optBall: "Poké Ball", optBallD: "Ajoute le choix de la Ball dans laquelle chaque shiny a été capturé.",
       ballL: "Poké Ball", ballNone: "— Aucune —", otL: "Dresseur d'origine", fFemale: "Femelle", fMale: "Mâle", fCosm: "Forme cosmétique",
       bulkT: "Marquage par lot", bulkN: "S'applique aux {n} Pokémon actuellement affichés (selon tes filtres).", bulkAsk: "Appliquer à {n} Pokémon affichés ?",
       bShiny: "Marquer shiny obtenu", bUnshiny: "Retirer le shiny", bCap: "Marquer capturé", bUncap: "Retirer capturé", bEx: "Exclure", bUnex: "Réinclure",
@@ -559,7 +575,7 @@ select#lang {
       optGender: "Gender differences", optGenderD: "Adds the visible female forms (Pikachu, Hippopotas…). The male stays the base entry.",
       optCosm: "Cosmetic alternate forms", optCosmD: "Flabébé (red, yellow, blue…), Unown, Vivillon, Furfrou… Not regional forms (Alola, Galar…), already included.",
       optOt: "Original trainer", optOtD: "Adds an original trainer field on every shiny you own.",
-      optSize: "Tile size", optStyle: "Interface style", st_classic: "Classic (auto light/dark)", st_dex: "Red Pokédex", st_tokyo: "Neo Tokyo", st_paper: "Minimal paper", st_retro: "Retro Game Boy", optBall: "Poké Ball", optBallD: "Adds a choice of the Ball each shiny was caught in.",
+      optSize: "Tile size", optStyle: "Interface style", optSprite: "Pokémon sprites", sp_2d: "2D (classic)", sp_3d: "3D (HOME renders)", st_classic: "Classic (auto light/dark)", st_dex: "Red Pokédex", st_tokyo: "Neo Tokyo", st_paper: "Minimal paper", st_retro: "Retro Game Boy", optBall: "Poké Ball", optBallD: "Adds a choice of the Ball each shiny was caught in.",
       ballL: "Poké Ball", ballNone: "— None —", otL: "Original trainer", fFemale: "Female", fMale: "Male", fCosm: "Cosmetic form",
       bulkT: "Bulk marking", bulkN: "Applies to the {n} Pokémon currently shown (per your filters).", bulkAsk: "Apply to {n} shown Pokémon?",
       bShiny: "Mark shiny owned", bUnshiny: "Remove shiny", bCap: "Mark caught", bUncap: "Remove caught", bEx: "Exclude", bUnex: "Include again",
@@ -893,7 +909,7 @@ select#lang {
     return '<li class="tile' + (g ? " got" : "") + (o ? " own" : "") + (x ? " excl" : "") + (selected === p.id ? " sel" : "") + '" data-id="' + p.id + '">' +
       '<button type="button" class="open" data-act="open" aria-label="' + esc(label) + '">' +
       '<span class="no">#' + pad(p.b) + "</span>" +
-      '<span class="art"><span class="mono">' + esc(nm.charAt(0)) + '</span>' + ballBadge(p) + '<img src="' + src + '" alt="" loading="lazy" width="84" height="84">' + SPARK + "</span>" +
+      '<span class="art"><span class="mono">' + esc(nm.charAt(0)) + '</span>' + ballBadge(p) + '<img src="' + src + '" data-fb="' + spr2(p, g) + '" alt="" loading="lazy" width="84" height="84">' + SPARK + "</span>" +
       '<span class="nm">' + esc(nm) + '</span><span class="tag">' + esc(fl || (c ? t(c === "leg" ? "legS" : "mythS") : "")) + "</span></button>" +
       '<div class="acts">' +
       '<button type="button" class="ab cap" data-act="cap"' + (g ? " disabled" : "") + ' aria-pressed="' + dn + '" aria-label="' + esc((dn ? t("uncapT") : t("capT")) + " : " + nm) + '" title="' + esc(g ? t("capLock") : dn ? t("uncapT") : t("capT")) + '">' + BALL + "</button>" +
@@ -964,8 +980,8 @@ select#lang {
       "<div><h2 class=\"dname\">" + esc(nameOf(p)) + '</h2><p class="dmeta"><b>#' + pad(p.b) + "</b> · " + esc(t("gen")) + " " + roman(p.g) + (p.f ? " · " + esc(formLabel(p)) : "") + (c ? " · " + esc(t(c === "leg" ? "legS" : "mythS")) : "") + "</p>" +
       '<p class="status' + (g ? " got" : "") + '">' + esc(x ? t("exS") : g ? t("gotS") : o ? t("capS") : t("notS")) + "</p></div>" +
       '<div class="pair">' +
-      '<figure class="fig' + (g ? "" : " on") + '"><img src="' + big(p, false) + '" data-fb="' + spr(p, false) + '" alt=""><figcaption>' + esc(t("normal")) + "</figcaption></figure>" +
-      '<figure class="fig' + (g ? " on" : "") + '"><img src="' + big(p, true) + '" data-fb="' + spr(p, true) + '" alt=""><figcaption>' + esc(t("shinyL")) + "</figcaption></figure></div>" +
+      '<figure class="fig' + (g ? "" : " on") + '"><img src="' + big(p, false) + '" data-fb="' + spr2(p, false) + '" alt=""><figcaption>' + esc(t("normal")) + "</figcaption></figure>" +
+      '<figure class="fig' + (g ? " on" : "") + '"><img src="' + big(p, true) + '" data-fb="' + spr2(p, true) + '" alt=""><figcaption>' + esc(t("shinyL")) + "</figcaption></figure></div>" +
       (x ? "" : '<button type="button" class="cta' + (dn ? " on" : "") + '" data-act="cap-detail"' + (g ? " disabled" : "") + ' title="' + esc(g ? t("capLock") : "") + '">' + esc(dn ? t("uncapD") : t("capD")) + "</button>" +
         '<button type="button" class="cta' + (g ? " on" : "") + '" data-act="toggle-detail">' + esc(g ? t("unmark") : t("mark")) + "</button>") +
       '<button type="button" class="cta on" data-act="excl-detail">' + esc(x ? t("unD") : t("exD")) + "</button>" +
@@ -1020,6 +1036,8 @@ select#lang {
       f[grp] = grp === "gen" ? Number(v) : v;
       render(); return;
     }
+    if (e.target.closest && e.target.closest("#b-menu, #b-menu-close")) { var mo = $("menu"); setMenu(mo ? mo.hidden : false); return; }
+    if (e.target.id === "menubd") { setMenu(false); return; }
     if (e.target.id === "backdrop") { selected = null; render(); renderDetail(); return; }
     var act = e.target.closest("[data-act]");
     if (act) {
@@ -1041,7 +1059,6 @@ select#lang {
     if (e.target.id === "retry") start();
     if (e.target.id === "b-export") exportData();
     if (e.target.id === "b-export-csv") exportCsv();
-    if (e.target.id === "b-settings") { var sp = $("setp"); sp.hidden = !sp.hidden; $("b-settings").setAttribute("aria-expanded", String(!sp.hidden)); }
     if (e.target.id === "b-import") $("file").click();
     if (e.target.id === "b-refresh") {
       try { localStorage.removeItem(CACHE_KEY); } catch (er) {}
@@ -1092,11 +1109,18 @@ select#lang {
   }, true);
 
   // ---------- Réglages : interface, marquage par lot, CSV ----------
+  function setMenu(open) {
+    var m = $("menu"), b = $("menubd"), bt = $("b-menu");
+    if (m) m.hidden = !open;
+    if (b) b.hidden = !open;
+    if (bt) bt.setAttribute("aria-expanded", String(open));
+  }
   function applyExtraText() {
     var set = function (id, k) { var el = $(id); if (el) el.textContent = t(k); };
     set("b-settings", "setBtn"); set("t-set-title", "setTitle"); set("t-set-help", "setHelp"); set("t-csv", "csvHelp");
     set("t-o-gender", "optGender"); set("d-o-gender", "optGenderD"); set("t-o-cosm", "optCosm"); set("d-o-cosm", "optCosmD");
-    set("t-o-ot", "optOt"); set("d-o-ot", "optOtD"); set("t-o-ball", "optBall"); set("d-o-ball", "optBallD"); set("t-o-size", "optSize"); set("t-o-style", "optStyle");
+    set("t-o-ot", "optOt"); set("d-o-ot", "optOtD"); set("t-o-ball", "optBall"); set("d-o-ball", "optBallD"); set("t-o-size", "optSize"); set("t-o-style", "optStyle"); set("t-o-sprite", "optSprite"); set("b-menu-close", "close");
+    var sq = $("o-sprite"); if (sq) sq.innerHTML = ["2d", "3d"].map(function (k) { return '<option value="' + k + '">' + esc(t("sp_" + k)) + "</option>"; }).join("");
     var ss = $("o-style"); if (ss) ss.innerHTML = STYLES.map(function (k) { return '<option value="' + k + '">' + esc(t("st_" + k)) + "</option>"; }).join("");
     set("t-bulk", "bulkT"); set("b-export-csv", "expCsv");
     $("bulk-btns").innerHTML = BULK_OPS.map(function (o) { return '<button type="button" data-act="bulk" data-op="' + o[0] + '">' + esc(t(o[1])) + "</button>"; }).join("");
@@ -1107,13 +1131,14 @@ select#lang {
     var sz = $("o-size"); if (sz) sz.value = settings.size;
     var vs = $("v-size"); if (vs) vs.textContent = settings.size;
     var so = $("o-style"); if (so) so.value = settings.style;
+    var sp3 = $("o-sprite"); if (sp3) sp3.value = settings.sprite;
     applySize(); applyStyle();
   }
   function applyExtra(x, replace) {
     if (!x || typeof x !== "object") return;
     var d = cleanDetails(x.details);
     if (replace) details = d; else Object.keys(d).forEach(function (k) { if (!details[k]) details[k] = d[k]; });
-    if (replace && x.settings && typeof x.settings === "object") { SETKEYS.forEach(function (k) { settings[k] = x.settings[k] ? 1 : 0; }); if (x.settings.size) settings.size = clampSize(x.settings.size); if (STYLES.indexOf(x.settings.style) >= 0) settings.style = x.settings.style; }
+    if (replace && x.settings && typeof x.settings === "object") { SETKEYS.forEach(function (k) { settings[k] = x.settings[k] ? 1 : 0; }); if (x.settings.size) settings.size = clampSize(x.settings.size); if (STYLES.indexOf(x.settings.style) >= 0) settings.style = x.settings.style; if (x.settings.sprite === "2d" || x.settings.sprite === "3d") settings.sprite = x.settings.sprite; }
     lsSet(DET_KEY, details); lsSet(SET_KEY, settings);
     syncSettingsUI();
     if (settings.ball) loadBallNames();
@@ -1141,13 +1166,17 @@ select#lang {
     return h;
   }
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && selected) { selected = null; render(); renderDetail(); }
+    if (e.key !== "Escape") return;
+    var mo2 = $("menu");
+    if (mo2 && !mo2.hidden) { setMenu(false); return; }
+    if (selected) { selected = null; render(); renderDetail(); }
   });
   document.addEventListener("input", function (e) {
     if (e.target && e.target.id === "o-size") { settings.size = clampSize(e.target.value); var vs = $("v-size"); if (vs) vs.textContent = settings.size; applySize(); }
   });
   document.addEventListener("change", function (e) {
     var id = e.target && e.target.id;
+    if (id === "o-sprite") { settings.sprite = e.target.value === "3d" ? "3d" : "2d"; saveSettings(); syncSettingsUI(); render(); renderDetail(); return; }
     if (id === "o-style") { settings.style = STYLES.indexOf(e.target.value) >= 0 ? e.target.value : "classic"; saveSettings(); syncSettingsUI(); return; }
     if (id === "o-size") { settings.size = clampSize(e.target.value); saveSettings(); syncSettingsUI(); return; }
     if (id === "d-ball" || id === "d-ot") {
