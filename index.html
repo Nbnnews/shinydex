@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pokédex Shiny</title>
+<title>Shinydex</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
@@ -163,6 +163,13 @@ select#lang {
 .sbb.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .sbmsg { margin: 0; font-size: 13px; color: var(--fg-dim); }
 .sbmsg:empty { display: none; }
+.score .syncbar { gap: 6px; padding: 8px 10px; border-radius: 10px; margin: 4px 0; }
+.score .sbt { gap: 2px 8px; }
+.score .sbt b { font-size: 13px; }
+.score .sbt span, .score .sbrow span, .score .sbmsg { font-size: 11.5px; }
+.score .sbrow { gap: 6px; }
+.score .sbrow input { flex: 1 1 110px; padding: 6px 8px; font-size: 13px; }
+.score .sbb { padding: 5px 10px; font-size: 12.5px; }
 
 /* Corps */
 .main { display: block; }
@@ -311,12 +318,28 @@ select#lang {
 <div class="wrap">
   <header class="head">
     <div>
-      <h1>Pokédex <span class="foil">Shiny</span></h1>
-      <p class="sub" id="sub"></p>
+      <h1>Shiny<span class="foil">dex</span></h1>
     </div>
     <div class="score">
       <div class="langrow"><label for="lang" id="t-lang"></label><select id="lang"></select></div>
       <button type="button" class="gear" id="b-settings" aria-expanded="false" aria-controls="setp"></button>
+      <section class="syncbar" id="syncbar" hidden aria-labelledby="t-sync-title">
+        <div class="sbt"><b id="t-sync-title"></b><span id="sync-help"></span></div>
+        <form class="sbrow" id="sync-form-email">
+          <input id="sync-email" type="email" required autocomplete="email" inputmode="email">
+          <button type="submit" class="sbb pri" id="sync-send"></button>
+        </form>
+        <form class="sbrow" id="sync-form-code" hidden>
+          <input id="sync-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9 ]*" required>
+          <button type="submit" class="sbb pri" id="sync-verify"></button>
+          <button type="button" class="sbb" id="sync-change"></button>
+        </form>
+        <div class="sbrow" id="sync-in" hidden>
+          <span id="sync-as"></span><span id="sync-last"></span>
+          <button type="button" class="sbb" id="sync-out"></button>
+        </div>
+        <p class="sbmsg" id="sync-msg" role="status"></p>
+      </section>
       <div class="prog"><div class="pl"><span id="t-dex"></span><b><span id="n-dex">0</span> / <span id="n-dex-all">0</span></b></div><div class="bar dexbar"><i id="bar-dex"></i></div></div>
       <div class="prog" aria-live="polite"><div class="pl"><span id="t-shiny"></span><b><span id="n-got">0</span> / <span id="n-all">0</span></b></div><div class="bar"><i id="bar"></i></div></div>
     </div>
@@ -327,24 +350,6 @@ select#lang {
     <div class="bar"><i id="loader-bar"></i></div>
   </div>
   <div class="err" id="err" hidden><span id="err-text"></span><button type="button" id="retry"></button></div>
-
-  <section class="syncbar" id="syncbar" hidden aria-labelledby="t-sync-title">
-    <div class="sbt"><b id="t-sync-title"></b><span id="sync-help"></span></div>
-    <form class="sbrow" id="sync-form-email">
-      <input id="sync-email" type="email" required autocomplete="email" inputmode="email">
-      <button type="submit" class="sbb pri" id="sync-send"></button>
-    </form>
-    <form class="sbrow" id="sync-form-code" hidden>
-      <input id="sync-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9 ]*" required>
-      <button type="submit" class="sbb pri" id="sync-verify"></button>
-      <button type="button" class="sbb" id="sync-change"></button>
-    </form>
-    <div class="sbrow" id="sync-in" hidden>
-      <span id="sync-as"></span><span id="sync-last"></span>
-      <button type="button" class="sbb" id="sync-out"></button>
-    </div>
-    <p class="sbmsg" id="sync-msg" role="status"></p>
-  </section>
 
   <section class="setp" id="setp" hidden aria-labelledby="t-set-title">
     <h2 id="t-set-title"></h2>
@@ -968,7 +973,6 @@ select#lang {
 
   function applyLang() {
     document.documentElement.lang = lang === "ja-Hrkt" ? "ja" : lang;
-    $("sub").textContent = t("sub");
     $("t-lang").textContent = t("lang");
     $("t-shiny").textContent = t("shinyL"); $("t-dex").textContent = t("dexL"); $("l-gens").textContent = t("genProg");
     $("l-form").textContent = t("form");
