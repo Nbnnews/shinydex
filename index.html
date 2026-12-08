@@ -53,12 +53,24 @@
 }
 :root[data-style="dex"] .open, :root[data-style="dex"] .detail, :root[data-style="dex"] .setp, :root[data-style="dex"] .bulk { border-width: 2px; box-shadow: 3px 3px 0 var(--line); }
 :root[data-style="dex"] .open { border-radius: 10px; }
-:root[data-style="night"] {
-  color-scheme: dark; --bg: #05070D; --surface: #0D1220; --surface-2: #151C30; --line: #222B45; --fg: #EAF0FF; --fg-dim: #8A96B8;
-  --accent: #22D3EE; --accent-ink: #021016; --foil-a: #FFD166; --foil-b: #FF9F1C; --foil-text: #FFD166; --foil-bg: #241C08; --danger: #FF8A8A;
+:root[data-style="tokyo"] {
+  color-scheme: dark; --bg: #0B0620; --surface: #150B33; --surface-2: #1F1148; --line: #3B2A7A; --fg: #F4EEFF; --fg-dim: #A394D6;
+  --accent: #FF2E97; --accent-ink: #1A0010; --foil-a: #7DF9FF; --foil-b: #00F0FF; --foil-c: #FF2E97; --foil-text: #00F0FF; --foil-bg: #07263A; --danger: #FF7A9C;
 }
-:root[data-style="night"] .open:hover, :root[data-style="night"] .tile.sel .open { box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgba(34, 211, 238, .35); }
-:root[data-style="night"] .tile.got .open { box-shadow: 0 0 16px rgba(255, 159, 28, .28); }
+:root[data-style="tokyo"] body {
+  background-image: linear-gradient(rgba(255, 46, 151, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 240, 255, .06) 1px, transparent 1px),
+    radial-gradient(ellipse at 15% 0%, rgba(255, 46, 151, .22), transparent 55%), radial-gradient(ellipse at 90% 100%, rgba(0, 240, 255, .16), transparent 50%);
+  background-size: 34px 34px, 34px 34px, 100% 100%, 100% 100%; background-attachment: fixed;
+}
+:root[data-style="tokyo"] h1 { text-transform: uppercase; letter-spacing: .02em; text-shadow: 0 0 22px rgba(255, 46, 151, .65); }
+:root[data-style="tokyo"] h1 .foil { text-shadow: none; filter: drop-shadow(0 0 10px rgba(0, 240, 255, .6)); }
+:root[data-style="tokyo"] .open { border-color: var(--line); }
+:root[data-style="tokyo"] .open:hover, :root[data-style="tokyo"] .tile.sel .open { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 22px rgba(255, 46, 151, .55); }
+:root[data-style="tokyo"] .tile.got .open { border-color: var(--foil-b); box-shadow: 0 0 18px rgba(0, 240, 255, .35); }
+:root[data-style="tokyo"] .detail { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 46px rgba(255, 46, 151, .4); }
+:root[data-style="tokyo"] .backdrop { background: rgba(6, 2, 20, .72); }
+:root[data-style="tokyo"] .nm, :root[data-style="tokyo"] .dname { text-transform: uppercase; letter-spacing: .04em; }
+:root[data-style="tokyo"] .bar > i { background: linear-gradient(90deg, var(--accent), var(--foil-b)); box-shadow: 0 0 10px rgba(0, 240, 255, .6); }
 :root[data-style="paper"] {
   color-scheme: light; --bg: #FFFFFF; --surface: #FFFFFF; --surface-2: #F3F2EE; --line: #E6E3DC; --fg: #1C1B19; --fg-dim: #6B675F;
   --accent: #1C1B19; --accent-ink: #FFFFFF; --foil-bg: #FFF6DA; --font-display: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
@@ -72,6 +84,7 @@
   --font-display: var(--font-mono); --font-body: var(--font-mono);
 }
 :root[data-style="retro"] * { border-radius: 0 !important; }
+:root[data-style="retro"] h1 .foil { background: none; -webkit-text-fill-color: var(--fg); text-decoration: underline; }
 :root[data-style="retro"] .art img { image-rendering: pixelated; }
 :root[data-style="retro"] .open, :root[data-style="retro"] .detail { border-width: 2px; }
 
@@ -463,7 +476,7 @@ select#lang {
   var COSM_BASE = 1000000, FEMALE_BASE = 2000000;
   var ITEM = SPR.replace("/pokemon/", "/items/");
   var SETKEYS = ["gender", "cosm", "ot", "ball"];
-  var STYLES = ["classic", "dex", "night", "paper", "retro"];
+  var STYLES = ["classic", "dex", "tokyo", "paper", "retro"];
   var settings = { gender: 0, cosm: 0, ot: 0, ball: 0, size: 84, style: "classic" };
   function applyStyle() { var r = document.documentElement; if (!r) return; if (settings.style === "classic") { if (r.removeAttribute) r.removeAttribute("data-style"); } else if (r.setAttribute) r.setAttribute("data-style", settings.style); }
   function clampSize(v) { v = Math.round(Number(v)); return v >= 56 && v <= 144 ? v : 84; }
@@ -530,7 +543,7 @@ select#lang {
       optGender: "Différences de genre", optGenderD: "Ajoute les formes femelles visibles (Pikachu, Hippopotas…). Le mâle reste l'entrée de base.",
       optCosm: "Formes alternatives cosmétiques", optCosmD: "Flabébé (rouge, jaune, bleu…), Zarbi, Prismillon, Couafarel… Pas les formes régionales (Alola, Galar…), déjà incluses.",
       optOt: "Dresseur d'origine", optOtD: "Ajoute un champ « dresseur d'origine » sur chaque shiny obtenu.",
-      optSize: "Taille des tuiles", optStyle: "Style de l'interface", st_classic: "Classique (clair/sombre auto)", st_dex: "Pokédex rouge", st_night: "Nuit néon", st_paper: "Papier minimal", st_retro: "Rétro Game Boy", optBall: "Poké Ball", optBallD: "Ajoute le choix de la Ball dans laquelle chaque shiny a été capturé.",
+      optSize: "Taille des tuiles", optStyle: "Style de l'interface", st_classic: "Classique (clair/sombre auto)", st_dex: "Pokédex rouge", st_tokyo: "Néo Tokyo", st_paper: "Papier minimal", st_retro: "Rétro Game Boy", optBall: "Poké Ball", optBallD: "Ajoute le choix de la Ball dans laquelle chaque shiny a été capturé.",
       ballL: "Poké Ball", ballNone: "— Aucune —", otL: "Dresseur d'origine", fFemale: "Femelle", fMale: "Mâle", fCosm: "Forme cosmétique",
       bulkT: "Marquage par lot", bulkN: "S'applique aux {n} Pokémon actuellement affichés (selon tes filtres).", bulkAsk: "Appliquer à {n} Pokémon affichés ?",
       bShiny: "Marquer shiny obtenu", bUnshiny: "Retirer le shiny", bCap: "Marquer capturé", bUncap: "Retirer capturé", bEx: "Exclure", bUnex: "Réinclure",
@@ -540,7 +553,7 @@ select#lang {
       optGender: "Gender differences", optGenderD: "Adds the visible female forms (Pikachu, Hippopotas…). The male stays the base entry.",
       optCosm: "Cosmetic alternate forms", optCosmD: "Flabébé (red, yellow, blue…), Unown, Vivillon, Furfrou… Not regional forms (Alola, Galar…), already included.",
       optOt: "Original trainer", optOtD: "Adds an original trainer field on every shiny you own.",
-      optSize: "Tile size", optStyle: "Interface style", st_classic: "Classic (auto light/dark)", st_dex: "Red Pokédex", st_night: "Neon night", st_paper: "Minimal paper", st_retro: "Retro Game Boy", optBall: "Poké Ball", optBallD: "Adds a choice of the Ball each shiny was caught in.",
+      optSize: "Tile size", optStyle: "Interface style", st_classic: "Classic (auto light/dark)", st_dex: "Red Pokédex", st_tokyo: "Neo Tokyo", st_paper: "Minimal paper", st_retro: "Retro Game Boy", optBall: "Poké Ball", optBallD: "Adds a choice of the Ball each shiny was caught in.",
       ballL: "Poké Ball", ballNone: "— None —", otL: "Original trainer", fFemale: "Female", fMale: "Male", fCosm: "Cosmetic form",
       bulkT: "Bulk marking", bulkN: "Applies to the {n} Pokémon currently shown (per your filters).", bulkAsk: "Apply to {n} shown Pokémon?",
       bShiny: "Mark shiny owned", bUnshiny: "Remove shiny", bCap: "Mark caught", bUncap: "Remove caught", bEx: "Exclude", bUnex: "Include again",
