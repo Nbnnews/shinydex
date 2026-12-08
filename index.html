@@ -109,6 +109,19 @@ select#lang {
 }
 .search::placeholder { color: var(--fg-dim); }
 
+/* Synchronisation */
+.syncbar { display: grid; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.sbt { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+.sbt b { font-family: var(--font-display); font-weight: 800; font-size: 16px; }
+.sbt span { color: var(--fg-dim); font-size: 13.5px; }
+.sbrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
+.sbrow input { flex: 1 1 220px; min-width: 0; max-width: 360px; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 12px; }
+.sbrow span { color: var(--fg-dim); font-size: 13.5px; overflow-wrap: anywhere; }
+.sbb { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 14px; font-weight: 600; font-size: 13.5px; }
+.sbb.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.sbmsg { margin: 0; font-size: 13px; color: var(--fg-dim); }
+.sbmsg:empty { display: none; }
+
 /* Corps */
 .main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; align-items: start; }
 .meta { color: var(--fg-dim); font-size: 13.5px; margin-bottom: 12px; }
@@ -266,6 +279,24 @@ select#lang {
   </div>
   <div class="err" id="err" hidden><span id="err-text"></span><button type="button" id="retry"></button></div>
 
+  <section class="syncbar" id="syncbar" hidden aria-labelledby="t-sync-title">
+    <div class="sbt"><b id="t-sync-title"></b><span id="sync-help"></span></div>
+    <form class="sbrow" id="sync-form-email">
+      <input id="sync-email" type="email" required autocomplete="email" inputmode="email">
+      <button type="submit" class="sbb pri" id="sync-send"></button>
+    </form>
+    <form class="sbrow" id="sync-form-code" hidden>
+      <input id="sync-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9 ]*" required>
+      <button type="submit" class="sbb pri" id="sync-verify"></button>
+      <button type="button" class="sbb" id="sync-change"></button>
+    </form>
+    <div class="sbrow" id="sync-in" hidden>
+      <span id="sync-as"></span><span id="sync-last"></span>
+      <button type="button" class="sbb" id="sync-out"></button>
+    </div>
+    <p class="sbmsg" id="sync-msg" role="status"></p>
+  </section>
+
   <section class="gens" aria-labelledby="l-gens">
     <h2 id="l-gens"></h2>
     <div class="gcards" id="gens"></div>
@@ -306,6 +337,16 @@ select#lang {
 <script>
 (function () {
   "use strict";
+
+  // ===== Synchronisation Supabase =====
+  // Ces deux valeurs sont remplacées au déploiement par le workflow GitHub Actions (variables du dépôt).
+  // Tant qu'elles ne sont pas remplacées (ouverture locale du fichier), la synchronisation est masquée
+  // et la page marche en local seulement. Ne jamais y mettre la clé service_role ou secrète.
+  var SUPABASE_URL = "__SUPABASE_URL__";
+  var SUPABASE_KEY = "__SUPABASE_KEY__";
+  function syncConfigured() {
+    return !!SUPABASE_URL && !!SUPABASE_KEY && SUPABASE_URL.indexOf("__") !== 0 && SUPABASE_KEY.indexOf("__") !== 0;
+  }
 
   // ---------- Constantes ----------
   var API = "https://pokeapi.co/api/v2";
@@ -377,9 +418,9 @@ select#lang {
   // ---------- Stockage local ----------
   function lsGet(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function saveCaught() { lsSet(CAUGHT_KEY, Array.from(caught)); }
-  function saveExcluded() { lsSet(EXCLUDED_KEY, Array.from(excluded)); }
-  function saveOwned() { lsSet(OWNED_KEY, Array.from(owned)); }
+  function saveCaught() { lsSet(CAUGHT_KEY, Array.from(caught)); markDirty(); }
+  function saveExcluded() { lsSet(EXCLUDED_KEY, Array.from(excluded)); markDirty(); }
+  function saveOwned() { lsSet(OWNED_KEY, Array.from(owned)); markDirty(); }
   function cacheWrite() { lsSet(CACHE_KEY, { v: 3, ex: exList, total: total, complete: complete, species: S, meta: META ? META.map(strip) : null }); }
   function strip(g) { return { k: g.k, g: g.g, o: g.o, v: g.v, d: g.d }; }
 
@@ -762,7 +803,7 @@ select#lang {
     $("retry").textContent = t("retry");
     if (!$("err").hidden) $("err-text").textContent = t("err");
     progress(doneCount);
-    render(); renderDetail();
+    render(); renderDetail(); renderSyncUI();
   }
 
   function toggle(id) {
@@ -866,6 +907,170 @@ select#lang {
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
+  // ---------- Synchronisation Supabase (facultative) ----------
+  // Principe : la collection reste d'abord dans le navigateur. Une fois connecté, chaque modification est envoyée
+  // à la table "progress" (une ligne par utilisateur), et la page relit cette ligne à l'ouverture et au retour sur l'onglet.
+  var SYNC_META_KEY = "pokedex-shiny.syncmeta.v1";
+  var SB_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
+  var sb = null, uid = null, userMail = "", syncStep = "email", pendingEmail = "";
+  var syncBusy = false, syncAgain = false, pushTimer = 0, lastOk = 0, syncState = "";
+
+  var SK = ["syncTitle", "syncHelp", "syncEmail", "syncSend", "syncCodeHelp", "syncCode", "syncVerify", "syncChange", "syncAs", "syncLast", "syncBusy", "syncOut", "syncErr", "syncBad", "syncMailErr"];
+  var SV = {
+    fr: ["Synchronisation entre appareils", "Connecte-toi avec ton e-mail pour retrouver ta collection sur tous tes appareils.", "Adresse e-mail", "Recevoir un code", "Un code a été envoyé à {e}. Saisis-le ci-dessous.", "Code reçu par e-mail", "Valider", "Changer d'e-mail", "Connecté : {e}", "Dernière synchro : {h}", "Synchronisation en cours…", "Se déconnecter", "Synchronisation impossible pour le moment. Nouvel essai à la prochaine action.", "Code incorrect ou expiré.", "Envoi impossible. Vérifie l'adresse et réessaie dans quelques minutes."],
+    en: ["Sync between devices", "Sign in with your email to find your collection on all your devices.", "Email address", "Get a code", "A code was sent to {e}. Enter it below.", "Code from the email", "Confirm", "Change email", "Signed in: {e}", "Last sync: {h}", "Syncing…", "Sign out", "Sync unavailable right now. It will retry on your next action.", "Wrong or expired code.", "Could not send the code. Check the address and try again in a few minutes."],
+    de: ["Synchronisierung zwischen Geräten", "Melde dich mit deiner E-Mail an, um deine Sammlung auf allen Geräten zu haben.", "E-Mail-Adresse", "Code erhalten", "Ein Code wurde an {e} gesendet. Gib ihn unten ein.", "Code aus der E-Mail", "Bestätigen", "E-Mail ändern", "Angemeldet: {e}", "Letzte Synchronisierung: {h}", "Synchronisierung läuft…", "Abmelden", "Synchronisierung derzeit nicht möglich. Neuer Versuch bei deiner nächsten Aktion.", "Code falsch oder abgelaufen.", "Senden nicht möglich. Prüfe die Adresse und versuche es in einigen Minuten erneut."],
+    es: ["Sincronización entre dispositivos", "Inicia sesión con tu correo para encontrar tu colección en todos tus dispositivos.", "Correo electrónico", "Recibir un código", "Se ha enviado un código a {e}. Introdúcelo abajo.", "Código recibido por correo", "Validar", "Cambiar de correo", "Sesión iniciada: {e}", "Última sincronización: {h}", "Sincronizando…", "Cerrar sesión", "No se puede sincronizar ahora. Se reintentará en tu próxima acción.", "Código incorrecto o caducado.", "No se pudo enviar. Revisa la dirección e inténtalo de nuevo en unos minutos."],
+    it: ["Sincronizzazione tra dispositivi", "Accedi con la tua email per ritrovare la collezione su tutti i dispositivi.", "Indirizzo email", "Ricevi un codice", "Un codice è stato inviato a {e}. Inseriscilo qui sotto.", "Codice ricevuto via email", "Conferma", "Cambia email", "Connesso: {e}", "Ultima sincronizzazione: {h}", "Sincronizzazione in corso…", "Esci", "Sincronizzazione non disponibile al momento. Nuovo tentativo alla prossima azione.", "Codice errato o scaduto.", "Invio non riuscito. Controlla l'indirizzo e riprova tra qualche minuto."],
+    ja: ["端末間の同期", "メールアドレスでログインすると、すべての端末でコレクションを引き継げます。", "メールアドレス", "コードを受け取る", "{e} にコードを送信しました。下に入力してください。", "メールで届いたコード", "確認", "メールアドレスを変更", "ログイン中：{e}", "最終同期：{h}", "同期中…", "ログアウト", "現在同期できません。次の操作時にもう一度試します。", "コードが違うか、期限切れです。", "送信できませんでした。アドレスを確認して、数分後にもう一度お試しください。"],
+    ko: ["기기 간 동기화", "이메일로 로그인하면 모든 기기에서 컬렉션을 이어서 볼 수 있습니다.", "이메일 주소", "코드 받기", "{e}로 코드를 보냈습니다. 아래에 입력하세요.", "이메일로 받은 코드", "확인", "이메일 변경", "로그인됨: {e}", "마지막 동기화: {h}", "동기화 중…", "로그아웃", "지금은 동기화할 수 없습니다. 다음 동작 때 다시 시도합니다.", "코드가 올바르지 않거나 만료되었습니다.", "전송하지 못했습니다. 주소를 확인하고 몇 분 후에 다시 시도하세요."],
+    "zh-Hans": ["跨设备同步", "使用邮箱登录，即可在所有设备上找回你的收藏。", "电子邮箱", "获取验证码", "验证码已发送至 {e}，请在下方输入。", "邮件中的验证码", "确认", "更换邮箱", "已登录：{e}", "上次同步：{h}", "正在同步…", "退出登录", "暂时无法同步，下次操作时会重试。", "验证码错误或已过期。", "发送失败。请检查邮箱地址，几分钟后再试。"],
+    "zh-Hant": ["跨裝置同步", "使用電子郵件登入，即可在所有裝置上找回你的收藏。", "電子郵件", "取得驗證碼", "驗證碼已寄至 {e}，請在下方輸入。", "郵件中的驗證碼", "確認", "更換電子郵件", "已登入：{e}", "上次同步：{h}", "正在同步…", "登出", "暫時無法同步，下次操作時會重試。", "驗證碼錯誤或已過期。", "寄送失敗。請檢查電子郵件地址，幾分鐘後再試。"]
+  };
+  Object.keys(SV).forEach(function (l) { SK.forEach(function (k, i) { T[l][k] = SV[l][i]; }); });
+
+  function getMeta() { var m = lsGet(SYNC_META_KEY); return m && typeof m === "object" ? m : { uid: null, last: 0, dirty: false, changedAt: 0 }; }
+  function setMeta(m) { lsSet(SYNC_META_KEY, m); }
+  function arr(s) { return Array.from(s).sort(function (a, b) { return a - b; }); }
+  function ints(a) { return (Array.isArray(a) ? a : []).filter(function (n) { return Number.isInteger(n) && n > 0; }); }
+  function setMsg(s) { $("sync-msg").textContent = s || ""; }
+
+  function markDirty() {
+    var m = getMeta(); m.dirty = true; m.changedAt = Date.now(); setMeta(m);
+    schedulePush();
+  }
+  function schedulePush() {
+    if (!sb || !uid) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(syncNow, 1500);
+  }
+
+  function renderSyncUI() {
+    var on = syncConfigured();
+    $("syncbar").hidden = !on;
+    if (!on) return;
+    $("t-sync-title").textContent = t("syncTitle");
+    $("sync-help").textContent = t("syncHelp");
+    $("sync-email").placeholder = t("syncEmail"); $("sync-email").setAttribute("aria-label", t("syncEmail"));
+    $("sync-send").textContent = t("syncSend");
+    $("sync-code").placeholder = t("syncCode"); $("sync-code").setAttribute("aria-label", t("syncCode"));
+    $("sync-verify").textContent = t("syncVerify"); $("sync-change").textContent = t("syncChange");
+    $("sync-out").textContent = t("syncOut");
+    var signed = !!uid;
+    $("sync-help").hidden = signed;
+    $("sync-form-email").hidden = signed || syncStep !== "email";
+    $("sync-form-code").hidden = signed || syncStep !== "code";
+    $("sync-in").hidden = !signed;
+    $("sync-as").textContent = t("syncAs").replace("{e}", function () { return userMail; });
+    var when = lastOk ? new Date(lastOk).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+    $("sync-last").textContent = syncState === "busy" ? t("syncBusy") : when ? t("syncLast").replace("{h}", function () { return when; }) : "";
+  }
+
+  async function pushNow() {
+    var stamp = getMeta().changedAt, now = Date.now();
+    var row = { user_id: uid, owned: arr(owned), caught: arr(caught), excluded: arr(excluded), updated_at: new Date(now).toISOString() };
+    var res = await sb.from("progress").upsert(row, { onConflict: "user_id" });
+    if (res.error) throw res.error;
+    var m = getMeta(); m.uid = uid; m.last = now;
+    if (!m.changedAt || m.changedAt <= stamp) { m.dirty = false; m.changedAt = 0; }   // une modification faite pendant l'envoi reste à envoyer
+    setMeta(m);
+  }
+  function applyRemote(rm) {
+    owned = new Set(ints(rm.owned)); caught = new Set(ints(rm.caught)); excluded = new Set(ints(rm.excluded));
+    lsSet(OWNED_KEY, arr(owned)); lsSet(CAUGHT_KEY, arr(caught)); lsSet(EXCLUDED_KEY, arr(excluded));
+    var m = getMeta(); m.uid = uid; m.last = Date.parse(rm.updated_at); m.dirty = false; m.changedAt = 0; setMeta(m);
+    render(); renderDetail();
+  }
+  // Fusion : on garde les ajouts des deux côtés pour ne perdre aucune capture
+  function mergeUnion(rm) {
+    ints(rm.owned).forEach(function (n) { owned.add(n); });
+    ints(rm.caught).forEach(function (n) { caught.add(n); });
+    ints(rm.excluded).forEach(function (n) { excluded.add(n); });
+    lsSet(OWNED_KEY, arr(owned)); lsSet(CAUGHT_KEY, arr(caught)); lsSet(EXCLUDED_KEY, arr(excluded));
+    render(); renderDetail();
+  }
+
+  async function syncNow() {
+    if (!sb || !uid) return;
+    if (syncBusy) { syncAgain = true; return; }
+    syncBusy = true; syncState = "busy"; renderSyncUI();
+    var ok = false;
+    try {
+      var r = await sb.from("progress").select("owned,caught,excluded,updated_at").eq("user_id", uid).maybeSingle();
+      if (r.error) throw r.error;
+      var rm = r.data, m = getMeta();
+      if (!rm) {
+        await pushNow();                                   // première connexion : on envoie la collection locale
+      } else if (m.uid !== uid) {
+        mergeUnion(rm); await pushNow();                   // appareil jamais relié à ce compte : fusion
+      } else if (Date.parse(rm.updated_at) !== m.last) {
+        if (m.dirty) { mergeUnion(rm); await pushNow(); }  // les deux côtés ont changé : fusion
+        else applyRemote(rm);                              // un autre appareil a changé : on reprend sa version
+      } else if (m.dirty) {
+        await pushNow();
+      }
+      lastOk = Date.now(); ok = true; setMsg("");
+    } catch (e) { setMsg(t("syncErr")); }
+    syncBusy = false; syncState = ok ? "ok" : "err"; renderSyncUI();
+    if (syncAgain) { syncAgain = false; schedulePush(); }
+  }
+
+  function handleSession(session) {
+    var nu = session && session.user ? session.user.id : null;
+    userMail = session && session.user ? (session.user.email || "") : "";
+    if (nu === uid) { renderSyncUI(); return; }
+    uid = nu; syncStep = "email";
+    renderSyncUI();
+    if (uid) setTimeout(syncNow, 0);                       // pas d'appel Supabase directement dans le callback d'authentification
+  }
+  function bootSync() {
+    if (!window.supabase || !window.supabase.createClient) { setMsg(t("syncErr")); return; }
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+    sb.auth.onAuthStateChange(function (ev, session) { handleSession(session); });
+    sb.auth.getSession().then(function (r) { handleSession(r && r.data ? r.data.session : null); }).catch(function () {});
+  }
+  function initSync() {
+    renderSyncUI();
+    if (!syncConfigured()) return;
+    var s = document.createElement("script");
+    s.src = SB_LIB; s.async = true;
+    s.onload = bootSync;
+    s.onerror = function () { setMsg(t("syncErr")); };
+    document.head.appendChild(s);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && uid) syncNow(); });
+    window.addEventListener("online", function () { if (uid) syncNow(); });
+  }
+
+  $("sync-form-email").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var em = $("sync-email").value.trim();
+    if (!sb || !em) return;
+    setMsg("");
+    var r;
+    try { r = await sb.auth.signInWithOtp({ email: em, options: { shouldCreateUser: true } }); } catch (er) { r = { error: er }; }
+    if (r.error) { setMsg(t("syncMailErr")); return; }
+    pendingEmail = em; syncStep = "code"; renderSyncUI();
+    setMsg(t("syncCodeHelp").replace("{e}", function () { return em; }));
+    $("sync-code").focus();
+  });
+  $("sync-form-code").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var code = $("sync-code").value.replace(/\s+/g, "");
+    if (!sb || !code) return;
+    setMsg("");
+    var r;
+    try { r = await sb.auth.verifyOtp({ email: pendingEmail, token: code, type: "email" }); } catch (er) { r = { error: er }; }
+    if (r.error) { setMsg(t("syncBad")); return; }
+    $("sync-code").value = ""; pendingEmail = "";
+  });
+  $("sync-change").addEventListener("click", function () { syncStep = "email"; setMsg(""); renderSyncUI(); });
+  $("sync-out").addEventListener("click", async function () {
+    if (!sb) return;
+    try { await sb.auth.signOut(); } catch (er) {}
+    var m = getMeta(); m.uid = null; setMeta(m);          // la prochaine connexion refusionnera la collection locale
+    handleSession(null);
+  });
+
   // ---------- Démarrage ----------
   function start() {
     var work = [];
@@ -878,6 +1083,7 @@ select#lang {
   $("lang").value = lang;
   applyLang();
   start();
+  initSync();
 })();
 </script>
 </body>
