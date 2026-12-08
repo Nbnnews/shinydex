@@ -239,7 +239,7 @@ select#lang {
 .brow button { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 12px; font-weight: 600; font-size: 13px; }
 .dfield { display: grid; gap: 4px; font-size: 13px; color: var(--fg-dim); }
 .dfield select, .dfield input { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 12px; color: var(--fg); font: inherit; }
-.ballb { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; image-rendering: pixelated; }
+.art img.ballb { inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); opacity: .45; image-rendering: pixelated; }
 .iomsg { flex-basis: 100%; min-height: 1em; }
 .diag { color: var(--fg-dim); font-size: 12.5px; }
 .diag summary { cursor: pointer; font-weight: 600; }
@@ -491,7 +491,7 @@ select#lang {
   function big(p, shiny) { return p.sp ? spr(p, shiny) : SPR + "other/official-artwork/" + (shiny ? "shiny/" : "") + p.id + ".png"; }
   function ballBadge(p) {
     var d = details[p.id];
-    return settings.ball && d && d.b && caught.has(p.id) ? '<img class="ballb" src="' + ITEM + d.b + '.png" alt="" width="22" height="22">' : "";
+    return settings.ball && d && d.b && caught.has(p.id) ? '<img class="ballb" src="' + ITEM + d.b + '.png" alt="" width="84" height="84">' : "";
   }
   var NEWT = {
     fr: { setBtn: "⚙ Réglages", setTitle: "Réglages de la collection", setHelp: "Choisis ce que tu veux suivre dans ton Pokédex et tes shiny. Décocher une option ne supprime rien.",
@@ -499,7 +499,7 @@ select#lang {
       optCosm: "Formes alternatives cosmétiques", optCosmD: "Flabébé (rouge, jaune, bleu…), Zarbi, Prismillon, Couafarel… Pas les formes régionales (Alola, Galar…), déjà incluses.",
       optOt: "Dresseur d'origine", optOtD: "Ajoute un champ « dresseur d'origine » sur chaque shiny obtenu.",
       optBall: "Poké Ball", optBallD: "Ajoute le choix de la Ball dans laquelle chaque shiny a été capturé.",
-      ballL: "Poké Ball", ballNone: "— Aucune —", otL: "Dresseur d'origine", fFemale: "Femelle", fCosm: "Forme cosmétique",
+      ballL: "Poké Ball", ballNone: "— Aucune —", otL: "Dresseur d'origine", fFemale: "Femelle", fMale: "Mâle", fCosm: "Forme cosmétique",
       bulkT: "Marquage par lot", bulkN: "S'applique aux {n} Pokémon actuellement affichés (selon tes filtres).", bulkAsk: "Appliquer à {n} Pokémon affichés ?",
       bShiny: "Marquer shiny obtenu", bUnshiny: "Retirer le shiny", bCap: "Marquer capturé", bUncap: "Retirer capturé", bEx: "Exclure", bUnex: "Réinclure",
       expCsv: "Exporter en CSV", csvDone: "{n} lignes importées, {k} ignorées.",
@@ -509,7 +509,7 @@ select#lang {
       optCosm: "Cosmetic alternate forms", optCosmD: "Flabébé (red, yellow, blue…), Unown, Vivillon, Furfrou… Not regional forms (Alola, Galar…), already included.",
       optOt: "Original trainer", optOtD: "Adds an original trainer field on every shiny you own.",
       optBall: "Poké Ball", optBallD: "Adds a choice of the Ball each shiny was caught in.",
-      ballL: "Poké Ball", ballNone: "— None —", otL: "Original trainer", fFemale: "Female", fCosm: "Cosmetic form",
+      ballL: "Poké Ball", ballNone: "— None —", otL: "Original trainer", fFemale: "Female", fMale: "Male", fCosm: "Cosmetic form",
       bulkT: "Bulk marking", bulkN: "Applies to the {n} Pokémon currently shown (per your filters).", bulkAsk: "Apply to {n} shown Pokémon?",
       bShiny: "Mark shiny owned", bUnshiny: "Remove shiny", bCap: "Mark caught", bUncap: "Remove caught", bEx: "Exclude", bUnex: "Include again",
       expCsv: "Export CSV", csvDone: "{n} rows imported, {k} skipped.",
@@ -710,7 +710,8 @@ select#lang {
   function dexList() {
     var base = Object.keys(S).map(function (k) { return S[k]; });
     if (settings.cosm) base = base.concat(cosmList());
-    return base.filter(function (p) { return (showMega || (p.f !== "mega" && p.f !== "gmax")) && (settings.gender || p.f !== "female"); }).sort(function (a, b) { return (a.b - b.b) || (a.id - b.id); });
+    var rk = function (p) { return !p.f ? 0 : p.f === "female" ? 1 : 2; };
+    return base.filter(function (p) { return (showMega || (p.f !== "mega" && p.f !== "gmax")) && (settings.gender || p.f !== "female"); }).sort(function (a, b) { return (a.b - b.b) || (rk(a) - rk(b)) || (a.id - b.id); });
   }
 
   // Formes alternatives : catégories, libellés
@@ -723,8 +724,14 @@ select#lang {
     $("diag-body").innerHTML = '<p><b>other (' + other.length + ')</b></p><p class="m">' + esc(other.join(", ")) + "</p>" +
       '<p><b>excluded (' + exList.length + ')</b></p><p class="m">' + esc(exList.slice().sort().join(", ")) + "</p>";
   }
+  var femSet = null, femSize = -1;
+  function hasFemale(b) {
+    var ks = Object.keys(S);
+    if (femSize !== ks.length) { femSet = {}; ks.forEach(function (k) { if (S[k].f === "female") femSet[S[k].b] = 1; }); femSize = ks.length; }
+    return !!femSet[b];
+  }
   function formLabel(p) {
-    if (!p.f) return "";
+    if (!p.f) return settings.gender && hasFemale(p.b) ? t("fMale") : "";
     if (p.f === "female") return t("fFemale");
     var tk = p.x.split("-");
     if (REGION_GEN[p.f]) {
@@ -835,7 +842,7 @@ select#lang {
     return '<li class="tile' + (g ? " got" : "") + (o ? " own" : "") + (x ? " excl" : "") + (selected === p.id ? " sel" : "") + '" data-id="' + p.id + '">' +
       '<button type="button" class="open" data-act="open" aria-label="' + esc(label) + '">' +
       '<span class="no">#' + pad(p.b) + "</span>" +
-      '<span class="art"><span class="mono">' + esc(nm.charAt(0)) + '</span><img src="' + src + '" alt="" loading="lazy" width="84" height="84">' + SPARK + ballBadge(p) + "</span>" +
+      '<span class="art"><span class="mono">' + esc(nm.charAt(0)) + '</span>' + ballBadge(p) + '<img src="' + src + '" alt="" loading="lazy" width="84" height="84">' + SPARK + "</span>" +
       '<span class="nm">' + esc(nm) + '</span><span class="tag">' + esc(fl || (c ? t(c === "leg" ? "legS" : "mythS") : "")) + "</span></button>" +
       '<div class="acts">' +
       '<button type="button" class="ab cap" data-act="cap"' + (g ? " disabled" : "") + ' aria-pressed="' + dn + '" aria-label="' + esc((dn ? t("uncapT") : t("capT")) + " : " + nm) + '" title="' + esc(g ? t("capLock") : dn ? t("uncapT") : t("capT")) + '">' + BALL + "</button>" +
