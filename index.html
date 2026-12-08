@@ -125,7 +125,7 @@ select#lang {
 /* Corps */
 .main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; align-items: start; }
 .meta { color: var(--fg-dim); font-size: 13.5px; margin-bottom: 12px; }
-.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--art, 84px) + 28px), 1fr)); gap: 10px; }
 
 .tile { position: relative; min-width: 0; }
 .open {
@@ -137,11 +137,11 @@ select#lang {
 .tile.sel .open { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .no { justify-self: start; font-family: var(--font-mono); font-size: 11px; color: var(--fg-dim); font-variant-numeric: tabular-nums; }
 .art {
-  width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; position: relative;
+  width: var(--art, 84px); height: var(--art, 84px); border-radius: 50%; display: grid; place-items: center; position: relative;
   background: var(--surface-2);
 }
 .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.art .mono { font-family: var(--font-display); font-weight: 800; font-size: 32px; color: var(--fg-dim); opacity: 0; }
+.art .mono { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--art, 84px) * .38); color: var(--fg-dim); opacity: 0; }
 .art.noimg { border: 1px dashed var(--line); }
 .art.noimg .mono { opacity: .55; }
 .tile:not(.got):not(.own) .art img { filter: grayscale(1); opacity: .6; }
@@ -239,7 +239,7 @@ select#lang {
 .brow button { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 12px; font-weight: 600; font-size: 13px; }
 .dfield { display: grid; gap: 4px; font-size: 13px; color: var(--fg-dim); }
 .dfield select, .dfield input { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 12px; color: var(--fg); font: inherit; }
-.art img.ballb { inset: -14px; width: calc(100% + 28px); height: calc(100% + 28px); opacity: .4; image-rendering: pixelated; clip-path: circle(42px at 50% 50%); }
+.art img.ballb { inset: -17%; width: 134%; height: 134%; opacity: .4; image-rendering: pixelated; clip-path: circle(calc(var(--art, 84px) / 2) at 50% 50%); }
 .iomsg { flex-basis: 100%; min-height: 1em; }
 .diag { color: var(--fg-dim); font-size: 12.5px; }
 .diag summary { cursor: pointer; font-weight: 600; }
@@ -318,6 +318,7 @@ select#lang {
     <div class="opt"><label class="toggle"><input type="checkbox" id="o-cosm"><span id="t-o-cosm"></span></label><small id="d-o-cosm"></small></div>
     <div class="opt"><label class="toggle"><input type="checkbox" id="o-ot"><span id="t-o-ot"></span></label><small id="d-o-ot"></small></div>
     <div class="opt"><label class="toggle"><input type="checkbox" id="o-ball"><span id="t-o-ball"></span></label><small id="d-o-ball"></small></div>
+    <div class="opt"><label class="dfield" for="o-size"><span><span id="t-o-size"></span> : <output id="v-size"></output> px</span></label><input type="range" id="o-size" min="56" max="144" step="4"></div>
     <p class="gnote" id="t-csv"></p>
   </section>
 
@@ -438,7 +439,9 @@ select#lang {
   var COSM_BASE = 1000000, FEMALE_BASE = 2000000;
   var ITEM = SPR.replace("/pokemon/", "/items/");
   var SETKEYS = ["gender", "cosm", "ot", "ball"];
-  var settings = { gender: 0, cosm: 0, ot: 0, ball: 0 };
+  var settings = { gender: 0, cosm: 0, ot: 0, ball: 0, size: 84 };
+  function clampSize(v) { v = Math.round(Number(v)); return v >= 56 && v <= 144 ? v : 84; }
+  function applySize() { var st = document.documentElement.style; if (st && st.setProperty) st.setProperty("--art", settings.size + "px"); }
   var details = {};
   var BALLS = "poke-ball great-ball ultra-ball master-ball premier-ball luxury-ball timer-ball repeat-ball nest-ball net-ball dive-ball heal-ball quick-ball dusk-ball cherish-ball safari-ball sport-ball park-ball level-ball lure-ball moon-ball friend-ball love-ball heavy-ball fast-ball dream-ball beast-ball strange-ball".split(" ");
   var BULK_OPS = [["shiny", "bShiny"], ["unshiny", "bUnshiny"], ["cap", "bCap"], ["uncap", "bUncap"], ["ex", "bEx"], ["unex", "bUnex"]];
@@ -464,6 +467,8 @@ select#lang {
   (function () {
     var st = lsGet(SET_KEY);
     if (st && typeof st === "object") SETKEYS.forEach(function (k) { settings[k] = st[k] ? 1 : 0; });
+    if (st && st.size) settings.size = clampSize(st.size);
+    applySize();
     details = cleanDetails(lsGet(DET_KEY));
   })();
   function saveSettings() { lsSet(SET_KEY, settings); markDirty(); }
@@ -498,7 +503,7 @@ select#lang {
       optGender: "Différences de genre", optGenderD: "Ajoute les formes femelles visibles (Pikachu, Hippopotas…). Le mâle reste l'entrée de base.",
       optCosm: "Formes alternatives cosmétiques", optCosmD: "Flabébé (rouge, jaune, bleu…), Zarbi, Prismillon, Couafarel… Pas les formes régionales (Alola, Galar…), déjà incluses.",
       optOt: "Dresseur d'origine", optOtD: "Ajoute un champ « dresseur d'origine » sur chaque shiny obtenu.",
-      optBall: "Poké Ball", optBallD: "Ajoute le choix de la Ball dans laquelle chaque shiny a été capturé.",
+      optSize: "Taille des tuiles", optBall: "Poké Ball", optBallD: "Ajoute le choix de la Ball dans laquelle chaque shiny a été capturé.",
       ballL: "Poké Ball", ballNone: "— Aucune —", otL: "Dresseur d'origine", fFemale: "Femelle", fMale: "Mâle", fCosm: "Forme cosmétique",
       bulkT: "Marquage par lot", bulkN: "S'applique aux {n} Pokémon actuellement affichés (selon tes filtres).", bulkAsk: "Appliquer à {n} Pokémon affichés ?",
       bShiny: "Marquer shiny obtenu", bUnshiny: "Retirer le shiny", bCap: "Marquer capturé", bUncap: "Retirer capturé", bEx: "Exclure", bUnex: "Réinclure",
@@ -508,7 +513,7 @@ select#lang {
       optGender: "Gender differences", optGenderD: "Adds the visible female forms (Pikachu, Hippopotas…). The male stays the base entry.",
       optCosm: "Cosmetic alternate forms", optCosmD: "Flabébé (red, yellow, blue…), Unown, Vivillon, Furfrou… Not regional forms (Alola, Galar…), already included.",
       optOt: "Original trainer", optOtD: "Adds an original trainer field on every shiny you own.",
-      optBall: "Poké Ball", optBallD: "Adds a choice of the Ball each shiny was caught in.",
+      optSize: "Tile size", optBall: "Poké Ball", optBallD: "Adds a choice of the Ball each shiny was caught in.",
       ballL: "Poké Ball", ballNone: "— None —", otL: "Original trainer", fFemale: "Female", fMale: "Male", fCosm: "Cosmetic form",
       bulkT: "Bulk marking", bulkN: "Applies to the {n} Pokémon currently shown (per your filters).", bulkAsk: "Apply to {n} shown Pokémon?",
       bShiny: "Mark shiny owned", bUnshiny: "Remove shiny", bCap: "Mark caught", bUncap: "Remove caught", bEx: "Exclude", bUnex: "Include again",
@@ -1041,17 +1046,22 @@ select#lang {
     var set = function (id, k) { var el = $(id); if (el) el.textContent = t(k); };
     set("b-settings", "setBtn"); set("t-set-title", "setTitle"); set("t-set-help", "setHelp"); set("t-csv", "csvHelp");
     set("t-o-gender", "optGender"); set("d-o-gender", "optGenderD"); set("t-o-cosm", "optCosm"); set("d-o-cosm", "optCosmD");
-    set("t-o-ot", "optOt"); set("d-o-ot", "optOtD"); set("t-o-ball", "optBall"); set("d-o-ball", "optBallD");
+    set("t-o-ot", "optOt"); set("d-o-ot", "optOtD"); set("t-o-ball", "optBall"); set("d-o-ball", "optBallD"); set("t-o-size", "optSize");
     set("t-bulk", "bulkT"); set("b-export-csv", "expCsv");
     $("bulk-btns").innerHTML = BULK_OPS.map(function (o) { return '<button type="button" data-act="bulk" data-op="' + o[0] + '">' + esc(t(o[1])) + "</button>"; }).join("");
     syncSettingsUI();
   }
-  function syncSettingsUI() { SETKEYS.forEach(function (k) { var el = $("o-" + k); if (el) el.checked = !!settings[k]; }); }
+  function syncSettingsUI() {
+    SETKEYS.forEach(function (k) { var el = $("o-" + k); if (el) el.checked = !!settings[k]; });
+    var sz = $("o-size"); if (sz) sz.value = settings.size;
+    var vs = $("v-size"); if (vs) vs.textContent = settings.size;
+    applySize();
+  }
   function applyExtra(x, replace) {
     if (!x || typeof x !== "object") return;
     var d = cleanDetails(x.details);
     if (replace) details = d; else Object.keys(d).forEach(function (k) { if (!details[k]) details[k] = d[k]; });
-    if (replace && x.settings && typeof x.settings === "object") SETKEYS.forEach(function (k) { settings[k] = x.settings[k] ? 1 : 0; });
+    if (replace && x.settings && typeof x.settings === "object") { SETKEYS.forEach(function (k) { settings[k] = x.settings[k] ? 1 : 0; }); if (x.settings.size) settings.size = clampSize(x.settings.size); }
     lsSet(DET_KEY, details); lsSet(SET_KEY, settings);
     syncSettingsUI();
     if (settings.ball) loadBallNames();
@@ -1078,8 +1088,12 @@ select#lang {
     if (settings.ot) h += '<label class="dfield"><span>' + esc(t("otL")) + '</span><input id="d-ot" type="text" maxlength="40" value="' + esc(d.o) + '" autocomplete="off"></label>';
     return h;
   }
+  document.addEventListener("input", function (e) {
+    if (e.target && e.target.id === "o-size") { settings.size = clampSize(e.target.value); var vs = $("v-size"); if (vs) vs.textContent = settings.size; applySize(); }
+  });
   document.addEventListener("change", function (e) {
     var id = e.target && e.target.id;
+    if (id === "o-size") { settings.size = clampSize(e.target.value); saveSettings(); syncSettingsUI(); return; }
     if (id === "d-ball" || id === "d-ot") {
       if (!selected) return;
       var d = details[selected] || { b: "", o: "" };
