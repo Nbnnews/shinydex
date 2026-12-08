@@ -1,0 +1,103 @@
+name: Déploiement GitHub Pages
+
+# Chaque push sur main publie le site. Le lancement manuel (onglet Actions > Run workflow)
+# sert après un changement des variables Supabase.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Vérifier que le script de la page est valide
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          html = pathlib.Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+          if not scripts:
+              raise SystemExit("Aucun bloc <script> trouvé dans index.html")
+          pathlib.Path("check.js").write_text(scripts[-1], encoding="utf-8")
+          PY
+          node --check check.js
+          rm check.js
+
+      - name: Injecter les réglages Supabase
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          mkdir -p dist
+          python3 - <<'PY'
+          import base64, json, os, pathlib
+
+          url = os.environ.get("SUPABASE_URL", "").strip()
+          key = os.environ.get("SUPABASE_KEY", "").strip()
+          html = pathlib.Path("index.html").read_text(encoding="utf-8")
+
+          def fail(msg):
+              print(f"::error::{msg}")
+              raise SystemExit(1)
+
+          if not url or not key:
+              print("::warning::Variables SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY absentes : le site est publié sans synchronisation.")
+          else:
+              if not url.startswith("https://"):
+                  fail("SUPABASE_URL doit commencer par https://")
+              # La clé finit dans la page publique : on refuse toute clé secrète.
+              if key.startswith("sb_secret_"):
+                  fail("SUPABASE_PUBLISHABLE_KEY contient une clé secrète. Utilise la clé publique (anon ou publishable).")
+              parts = key.split(".")
+              if len(parts) == 3:
+                  try:
+                      payload = parts[1] + "=" * (-len(parts[1]) % 4)
+                      role = json.loads(base64.urlsafe_b64decode(payload)).get("role")
+                  except Exception:
+                      role = None
+                  if role == "service_role":
+                      fail("SUPABASE_PUBLISHABLE_KEY contient la clé service_role. Utilise la clé anon.")
+              for token in ('"__SUPABASE_URL__"', '"__SUPABASE_KEY__"'):
+                  if html.count(token) != 1:
+                      fail(f"Repère {token} introuvable ou en double dans index.html")
+              html = html.replace('"__SUPABASE_URL__"', json.dumps(url)).replace('"__SUPABASE_KEY__"', json.dumps(key))
+              print("Réglages Supabase injectés.")
+
+          pathlib.Path("dist/index.html").write_text(html, encoding="utf-8")
+          PY
+
+      - name: Préparer Pages
+        uses: actions/configure-pages@v5
+
+      - name: Envoyer le site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Publier
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Vérifier la page en ligne
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          curl -fsSL --retry 6 --retry-delay 5 --retry-all-errors "$PAGE_URL" -o page.html
+          grep -q "Pokédex" page.html
+          echo "Page en ligne : $PAGE_URL"
