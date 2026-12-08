@@ -228,6 +228,19 @@ select#lang {
 .fcol { display: grid; gap: 10px; min-width: 0; }
 .toggle { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; width: fit-content; }
 .toggle input { width: 16px; height: 16px; accent-color: var(--accent); }
+.gear { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 12px; font-weight: 600; font-size: 13px; width: fit-content; }
+.setp, .bulk { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 14px 16px; display: grid; gap: 10px; }
+.setp[hidden] { display: none; }
+.setp h2 { font-size: 15px; margin: 0; }
+.bulk summary { cursor: pointer; font-weight: 700; font-size: 15px; }
+.opt { display: grid; gap: 2px; }
+.opt small { color: var(--fg-dim); font-size: 12.5px; margin-left: 24px; }
+.brow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.brow button { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 12px; font-weight: 600; font-size: 13px; }
+.dfield { display: grid; gap: 4px; font-size: 13px; color: var(--fg-dim); }
+.dfield select, .dfield input { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 12px; color: var(--fg); font: inherit; }
+.ballb { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; image-rendering: pixelated; }
+.iomsg { flex-basis: 100%; min-height: 1em; }
 .diag { color: var(--fg-dim); font-size: 12.5px; }
 .diag summary { cursor: pointer; font-weight: 600; }
 .diag p { margin: 8px 0 0; overflow-wrap: anywhere; }
@@ -268,6 +281,7 @@ select#lang {
     </div>
     <div class="score">
       <div class="langrow"><label for="lang" id="t-lang"></label><select id="lang"></select></div>
+      <button type="button" class="gear" id="b-settings" aria-expanded="false" aria-controls="setp"></button>
       <div class="prog"><div class="pl"><span id="t-dex"></span><b><span id="n-dex">0</span> / <span id="n-dex-all">0</span></b></div><div class="bar dexbar"><i id="bar-dex"></i></div></div>
       <div class="prog" aria-live="polite"><div class="pl"><span id="t-shiny"></span><b><span id="n-got">0</span> / <span id="n-all">0</span></b></div><div class="bar"><i id="bar"></i></div></div>
     </div>
@@ -297,6 +311,16 @@ select#lang {
     <p class="sbmsg" id="sync-msg" role="status"></p>
   </section>
 
+  <section class="setp" id="setp" hidden aria-labelledby="t-set-title">
+    <h2 id="t-set-title"></h2>
+    <p class="gnote" id="t-set-help"></p>
+    <div class="opt"><label class="toggle"><input type="checkbox" id="o-gender"><span id="t-o-gender"></span></label><small id="d-o-gender"></small></div>
+    <div class="opt"><label class="toggle"><input type="checkbox" id="o-cosm"><span id="t-o-cosm"></span></label><small id="d-o-cosm"></small></div>
+    <div class="opt"><label class="toggle"><input type="checkbox" id="o-ot"><span id="t-o-ot"></span></label><small id="d-o-ot"></small></div>
+    <div class="opt"><label class="toggle"><input type="checkbox" id="o-ball"><span id="t-o-ball"></span></label><small id="d-o-ball"></small></div>
+    <p class="gnote" id="t-csv"></p>
+  </section>
+
   <section class="gens" aria-labelledby="l-gens">
     <h2 id="l-gens"></h2>
     <div class="gcards" id="gens"></div>
@@ -310,6 +334,11 @@ select#lang {
     <div class="frow"><div class="flabel" id="l-st"></div><div class="chips" id="f-st" role="group" aria-labelledby="l-st"></div></div>
     <div class="frow"><label class="flabel" for="q" id="l-q"></label><input class="search" id="q" type="search" autocomplete="off"></div>
   </section>
+
+  <details class="bulk" id="bulk"><summary id="t-bulk"></summary>
+    <div class="brow" id="bulk-btns"></div>
+    <p class="gnote" id="bulk-note"></p>
+  </details>
 
   <div class="main">
     <section>
@@ -327,9 +356,11 @@ select#lang {
 
   <footer class="foot">
     <button type="button" id="b-export"></button>
+    <button type="button" id="b-export-csv"></button>
     <button type="button" id="b-import"></button>
     <button type="button" id="b-refresh"></button>
-    <input type="file" id="file" accept="application/json,.json" hidden>
+    <input type="file" id="file" accept="application/json,.json,text/csv,.csv" hidden>
+    <span class="iomsg" id="io-msg" role="status"></span>
     <span class="credit">Data &amp; sprites: PokeAPI (pokeapi.co) · github.com/PokeAPI/sprites</span>
   </footer>
 </div>
@@ -402,6 +433,91 @@ select#lang {
   var owned = new Set();      // Pokédex normal : Pokémon capturés (un shiny obtenu compte aussi comme capturé)
   var showMega = (function () { try { return localStorage.getItem(SHOWMEGA_KEY) !== "0"; } catch (e) { return true; } })();
 
+  // ---------- Réglages, détails par capture, formes supplémentaires ----------
+  var SET_KEY = "pokedex-shiny.settings.v1", DET_KEY = "pokedex-shiny.details.v1", BALLN_KEY = "pokedex-shiny.ballnames.v1";
+  var COSM_BASE = 1000000, FEMALE_BASE = 2000000;
+  var ITEM = SPR.replace("/pokemon/", "/items/");
+  var SETKEYS = ["gender", "cosm", "ot", "ball"];
+  var settings = { gender: 0, cosm: 0, ot: 0, ball: 0 };
+  var details = {};
+  var BALLS = "poke-ball great-ball ultra-ball master-ball premier-ball luxury-ball timer-ball repeat-ball nest-ball net-ball dive-ball heal-ball quick-ball dusk-ball cherish-ball safari-ball sport-ball park-ball level-ball lure-ball moon-ball friend-ball love-ball heavy-ball fast-ball dream-ball beast-ball strange-ball".split(" ");
+  var BULK_OPS = [["shiny", "bShiny"], ["unshiny", "bUnshiny"], ["cap", "bCap"], ["uncap", "bUncap"], ["ex", "bEx"], ["unex", "bUnex"]];
+  // Formes cosmétiques (sans effet en combat) ; la forme par défaut reste l'entrée de base. Ordre à ne jamais changer : il fixe les identifiants.
+  var COSM = [
+    [201, "b c d e f g h i j k l m n o p q r s t u v w x y z exclamation question"], [412, "sandy trash"], [422, "east"], [423, "east"],
+    [585, "summer autumn winter"], [586, "summer autumn winter"],
+    [666, "archipelago continental elegant garden high-plains icy-snow jungle marine modern monsoon ocean polar river sandstorm savanna sun tundra fancy poke-ball"],
+    [669, "yellow orange blue white"], [670, "yellow orange blue white"], [671, "yellow orange blue white"],
+    [676, "heart star diamond debutante matron dandy la-reine kabuki pharaoh"]
+  ];
+  var cosmMap = null;
+  function cleanDetails(d) {
+    var o = {};
+    Object.keys(d || {}).forEach(function (k) {
+      var v = d[k], id = Number(k);
+      if (!(id > 0) || !v || typeof v !== "object") return;
+      var b = BALLS.indexOf(v.b) >= 0 ? v.b : "", n = typeof v.o === "string" ? v.o.slice(0, 40) : "";
+      if (b || n) o[id] = { b: b, o: n };
+    });
+    return o;
+  }
+  (function () {
+    var st = lsGet(SET_KEY);
+    if (st && typeof st === "object") SETKEYS.forEach(function (k) { settings[k] = st[k] ? 1 : 0; });
+    details = cleanDetails(lsGet(DET_KEY));
+  })();
+  function saveSettings() { lsSet(SET_KEY, settings); markDirty(); }
+  function saveDetails() { lsSet(DET_KEY, details); markDirty(); }
+  function cosmList() {
+    var sz = Object.keys(S).length;
+    if (cosmMap && cosmMap.n === sz) return cosmMap.list;
+    var list = [], map = {};
+    COSM.forEach(function (c) {
+      var base = S[c[0]];
+      if (!base) return;
+      c[1].split(" ").forEach(function (fm, i) {
+        var e = { id: COSM_BASE + c[0] * 100 + i + 1, b: c[0], s: base.s + "-" + fm, g: base.g, l: base.l, m: base.m, n: base.n, f: "cosm", x: fm, fg: 0, sp: c[0] + "-" + fm };
+        list.push(e); map[e.id] = e;
+      });
+    });
+    cosmMap = { n: sz, list: list, map: map };
+    return list;
+  }
+  function entry(id) {
+    if (id >= COSM_BASE && id < FEMALE_BASE) { cosmList(); return cosmMap.map[id]; }
+    return S[id];
+  }
+  function spr(p, shiny) { return SPR + (shiny ? "shiny/" : "") + (p.sp || p.id) + ".png"; }
+  function big(p, shiny) { return p.sp ? spr(p, shiny) : SPR + "other/official-artwork/" + (shiny ? "shiny/" : "") + p.id + ".png"; }
+  function ballBadge(p) {
+    var d = details[p.id];
+    return settings.ball && d && d.b && caught.has(p.id) ? '<img class="ballb" src="' + ITEM + d.b + '.png" alt="" width="22" height="22">' : "";
+  }
+  var NEWT = {
+    fr: { setBtn: "⚙ Réglages", setTitle: "Réglages de la collection", setHelp: "Choisis ce que tu veux suivre dans ton Pokédex et tes shiny. Décocher une option ne supprime rien.",
+      optGender: "Différences de genre", optGenderD: "Ajoute les formes femelles visibles (Pikachu, Hippopotas…). Le mâle reste l'entrée de base.",
+      optCosm: "Formes alternatives cosmétiques", optCosmD: "Flabébé (rouge, jaune, bleu…), Zarbi, Prismillon, Couafarel… Pas les formes régionales (Alola, Galar…), déjà incluses.",
+      optOt: "Dresseur d'origine", optOtD: "Ajoute un champ « dresseur d'origine » sur chaque shiny obtenu.",
+      optBall: "Poké Ball", optBallD: "Ajoute le choix de la Ball dans laquelle chaque shiny a été capturé.",
+      ballL: "Poké Ball", ballNone: "— Aucune —", otL: "Dresseur d'origine", fFemale: "Femelle", fCosm: "Forme cosmétique",
+      bulkT: "Marquage par lot", bulkN: "S'applique aux {n} Pokémon actuellement affichés (selon tes filtres).", bulkAsk: "Appliquer à {n} Pokémon affichés ?",
+      bShiny: "Marquer shiny obtenu", bUnshiny: "Retirer le shiny", bCap: "Marquer capturé", bUncap: "Retirer capturé", bEx: "Exclure", bUnex: "Réinclure",
+      expCsv: "Exporter en CSV", csvDone: "{n} lignes importées, {k} ignorées.",
+      csvHelp: "Import CSV : une ligne par Pokémon avec les colonnes numero;possede;shiny (1 pour appliquer ; vide ou 0 ne supprime rien). Colonnes facultatives : exclu, balle, dresseur. Pour les formes, exporte d'abord le CSV pour récupérer les numéros." },
+    en: { setBtn: "⚙ Settings", setTitle: "Collection settings", setHelp: "Choose what to track in your Pokédex and shinies. Unticking an option deletes nothing.",
+      optGender: "Gender differences", optGenderD: "Adds the visible female forms (Pikachu, Hippopotas…). The male stays the base entry.",
+      optCosm: "Cosmetic alternate forms", optCosmD: "Flabébé (red, yellow, blue…), Unown, Vivillon, Furfrou… Not regional forms (Alola, Galar…), already included.",
+      optOt: "Original trainer", optOtD: "Adds an original trainer field on every shiny you own.",
+      optBall: "Poké Ball", optBallD: "Adds a choice of the Ball each shiny was caught in.",
+      ballL: "Poké Ball", ballNone: "— None —", otL: "Original trainer", fFemale: "Female", fCosm: "Cosmetic form",
+      bulkT: "Bulk marking", bulkN: "Applies to the {n} Pokémon currently shown (per your filters).", bulkAsk: "Apply to {n} shown Pokémon?",
+      bShiny: "Mark shiny owned", bUnshiny: "Remove shiny", bCap: "Mark caught", bUncap: "Remove caught", bEx: "Exclude", bUnex: "Include again",
+      expCsv: "Export CSV", csvDone: "{n} rows imported, {k} skipped.",
+      csvHelp: "CSV import: one row per Pokémon with columns numero;possede;shiny (1 to apply; empty or 0 removes nothing). Optional columns: exclu, balle, dresseur. For forms, export the CSV first to get the numbers." }
+  };
+  Object.keys(T).forEach(function (l) { var src = NEWT[l === "fr" ? "fr" : "en"]; Object.keys(src).forEach(function (k) { T[l][k] = src[k]; }); });
+  var ballNames = lsGet(BALLN_KEY) || {};
+
   function t(k) {
     var code = lang === "ja-Hrkt" ? "ja" : lang;
     var d = T[code] || T.en;
@@ -421,7 +537,7 @@ select#lang {
   function saveCaught() { lsSet(CAUGHT_KEY, Array.from(caught)); markDirty(); }
   function saveExcluded() { lsSet(EXCLUDED_KEY, Array.from(excluded)); markDirty(); }
   function saveOwned() { lsSet(OWNED_KEY, Array.from(owned)); markDirty(); }
-  function cacheWrite() { lsSet(CACHE_KEY, { v: 3, ex: exList, total: total, complete: complete, species: S, meta: META ? META.map(strip) : null }); }
+  function cacheWrite() { lsSet(CACHE_KEY, { v: 4, ex: exList, total: total, complete: complete, species: S, meta: META ? META.map(strip) : null }); }
   function strip(g) { return { k: g.k, g: g.g, o: g.o, v: g.v, d: g.d }; }
 
   var saved = lsGet(CAUGHT_KEY) || lsGet("pokedex-shiny.caught.v1");
@@ -431,7 +547,7 @@ select#lang {
   var savedOw = lsGet(OWNED_KEY);
   if (Array.isArray(savedOw)) owned = new Set(savedOw.filter(function (n) { return Number.isInteger(n) && n > 0; }));
   var cached = lsGet(CACHE_KEY);
-  if (cached && cached.v === 3) {
+  if (cached && cached.v === 4) {
     S = cached.species || {}; total = cached.total || 0; complete = !!cached.complete; exList = cached.ex || [];
     if (cached.meta) { META = cached.meta; META.forEach(function (g) { g.set = new Set(g.d); }); }
   }
@@ -476,6 +592,7 @@ select#lang {
     (s.names || []).forEach(function (x) { if (KEEP.indexOf(x.language.name) >= 0) n[x.language.name] = x.name; });
     var gen = idFrom(s.generation.url), l = s.is_legendary ? 1 : 0, m = s.is_mythical ? 1 : 0;
     var out = [{ id: s.id, b: s.id, s: s.name, g: gen, l: l, m: m, n: n, f: "", x: "", fg: 0 }];
+    if (s.has_gender_differences) out.push({ id: FEMALE_BASE + s.id, b: s.id, s: s.name + "-female", g: gen, l: l, m: m, n: n, f: "female", x: "female", fg: 0, sp: "female/" + s.id });
     if (s.name === "minior") return out;
     (s.varieties || []).forEach(function (v) {
       if (v.is_default) return;
@@ -590,11 +707,15 @@ select#lang {
   }
   function nameOf(p) { return pick(p.n, p.s); }
   function cat(p) { return p.l ? "leg" : p.m ? "myth" : ""; }
-  function dexList() { return Object.keys(S).map(function (k) { return S[k]; }).filter(function (p) { return showMega || (p.f !== "mega" && p.f !== "gmax"); }).sort(function (a, b) { return (a.b - b.b) || (a.id - b.id); }); }
+  function dexList() {
+    var base = Object.keys(S).map(function (k) { return S[k]; });
+    if (settings.cosm) base = base.concat(cosmList());
+    return base.filter(function (p) { return (showMega || (p.f !== "mega" && p.f !== "gmax")) && (settings.gender || p.f !== "female"); }).sort(function (a, b) { return (a.b - b.b) || (a.id - b.id); });
+  }
 
   // Formes alternatives : catégories, libellés
-  var FORMS = ["alola", "galar", "hisui", "paldea", "mega", "gmax", "other"];
-  var FLBL = { alola: "fAlola", galar: "fGalar", hisui: "fHisui", paldea: "fPaldea", mega: "fMega", gmax: "fGmax", other: "fOther" };
+  var FORMS = ["alola", "galar", "hisui", "paldea", "mega", "gmax", "cosm", "female", "other"];
+  var FLBL = { alola: "fAlola", galar: "fGalar", hisui: "fHisui", paldea: "fPaldea", mega: "fMega", gmax: "fGmax", cosm: "fCosm", female: "fFemale", other: "fOther" };
   function title(tokens) { return tokens.map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(" "); }
   function renderDiag() {
     var other = Object.keys(S).map(function (k) { return S[k]; }).filter(function (p) { return p.f === "other"; })
@@ -604,6 +725,7 @@ select#lang {
   }
   function formLabel(p) {
     if (!p.f) return "";
+    if (p.f === "female") return t("fFemale");
     var tk = p.x.split("-");
     if (REGION_GEN[p.f]) {
       var rest = tk.filter(function (x) { return x !== p.f; });
@@ -707,13 +829,13 @@ select#lang {
   function tileHTML(p) {
     var x = excluded.has(p.id), g = caught.has(p.id) && !x, nm = nameOf(p), c = cat(p);
     var o = !x && !g && owned.has(p.id), dn = !x && hasN(p.id);
-    var src = SPR + (g ? "shiny/" : "") + p.id + ".png";
+    var src = spr(p, g);
     var fl = formLabel(p);
     var label = nm + (fl ? " (" + fl + ")" : "") + " #" + p.b + " — " + (x ? t("exC") : g ? t("gotS") : o ? t("capS") : t("notS"));
     return '<li class="tile' + (g ? " got" : "") + (o ? " own" : "") + (x ? " excl" : "") + (selected === p.id ? " sel" : "") + '" data-id="' + p.id + '">' +
       '<button type="button" class="open" data-act="open" aria-label="' + esc(label) + '">' +
       '<span class="no">#' + pad(p.b) + "</span>" +
-      '<span class="art"><span class="mono">' + esc(nm.charAt(0)) + '</span><img src="' + src + '" alt="" loading="lazy" width="84" height="84">' + SPARK + "</span>" +
+      '<span class="art"><span class="mono">' + esc(nm.charAt(0)) + '</span><img src="' + src + '" alt="" loading="lazy" width="84" height="84">' + SPARK + ballBadge(p) + "</span>" +
       '<span class="nm">' + esc(nm) + '</span><span class="tag">' + esc(fl || (c ? t(c === "leg" ? "legS" : "mythS") : "")) + "</span></button>" +
       '<div class="acts">' +
       '<button type="button" class="ab cap" data-act="cap"' + (g ? " disabled" : "") + ' aria-pressed="' + dn + '" aria-label="' + esc((dn ? t("uncapT") : t("capT")) + " : " + nm) + '" title="' + esc(g ? t("capLock") : dn ? t("uncapT") : t("capT")) + '">' + BALL + "</button>" +
@@ -737,6 +859,7 @@ select#lang {
     $("grid").innerHTML = shown.map(tileHTML).join("");
     $("empty").hidden = shown.length > 0 || all.length === 0;
     $("count").textContent = t("count").replace("{n}", shown.length).replace("{t}", base);
+    $("bulk-note").textContent = t("bulkN").replace("{n}", shown.length);
   }
   function scheduleRender() {
     if (renderTimer) return;
@@ -765,7 +888,7 @@ select#lang {
   }
   function renderDetail() {
     var el = $("detail");
-    var p = selected && S[selected];
+    var p = selected && entry(selected);
     if (!p) {
       el.dataset.open = "false";
       el.innerHTML = '<p class="hint">' + esc(t("pick")) + "</p>";
@@ -779,12 +902,12 @@ select#lang {
       "<div><h2 class=\"dname\">" + esc(nameOf(p)) + '</h2><p class="dmeta"><b>#' + pad(p.b) + "</b> · " + esc(t("gen")) + " " + roman(p.g) + (p.f ? " · " + esc(formLabel(p)) : "") + (c ? " · " + esc(t(c === "leg" ? "legS" : "mythS")) : "") + "</p>" +
       '<p class="status' + (g ? " got" : "") + '">' + esc(x ? t("exS") : g ? t("gotS") : o ? t("capS") : t("notS")) + "</p></div>" +
       '<div class="pair">' +
-      '<figure class="fig' + (g ? "" : " on") + '"><img src="' + A + p.id + '.png" data-fb="' + SPR + p.id + '.png" alt=""><figcaption>' + esc(t("normal")) + "</figcaption></figure>" +
-      '<figure class="fig' + (g ? " on" : "") + '"><img src="' + A + "shiny/" + p.id + '.png" data-fb="' + SPR + "shiny/" + p.id + '.png" alt=""><figcaption>' + esc(t("shinyL")) + "</figcaption></figure></div>" +
+      '<figure class="fig' + (g ? "" : " on") + '"><img src="' + big(p, false) + '" data-fb="' + spr(p, false) + '" alt=""><figcaption>' + esc(t("normal")) + "</figcaption></figure>" +
+      '<figure class="fig' + (g ? " on" : "") + '"><img src="' + big(p, true) + '" data-fb="' + spr(p, true) + '" alt=""><figcaption>' + esc(t("shinyL")) + "</figcaption></figure></div>" +
       (x ? "" : '<button type="button" class="cta' + (dn ? " on" : "") + '" data-act="cap-detail"' + (g ? " disabled" : "") + ' title="' + esc(g ? t("capLock") : "") + '">' + esc(dn ? t("uncapD") : t("capD")) + "</button>" +
         '<button type="button" class="cta' + (g ? " on" : "") + '" data-act="toggle-detail">' + esc(g ? t("unmark") : t("mark")) + "</button>") +
       '<button type="button" class="cta on" data-act="excl-detail">' + esc(x ? t("unD") : t("exD")) + "</button>" +
-      gamesHTML(p);
+      detailFields(p, g) + gamesHTML(p);
   }
 
   function applyLang() {
@@ -793,6 +916,7 @@ select#lang {
     $("t-lang").textContent = t("lang");
     $("t-shiny").textContent = t("shinyL"); $("t-dex").textContent = t("dexL"); $("l-gens").textContent = t("genProg");
     $("l-form").textContent = t("form");
+    applyExtraText();
     $("t-showmega").textContent = t("showMega");
     $("show-mega").checked = showMega;
     renderDiag();
@@ -848,11 +972,14 @@ select#lang {
       else if (a === "exclude") toggleEx(id);
       else if (a === "excl-detail") toggleEx(selected);
       else if (a === "close") { selected = null; render(); renderDetail(); }
+      else if (a === "bulk") bulk(act.dataset.op);
       return;
     }
     if (e.target.id === "reset") { f = { gen: 0, cat: "all", form: "all", st: "all", q: "" }; $("q").value = ""; render(); }
     if (e.target.id === "retry") start();
     if (e.target.id === "b-export") exportData();
+    if (e.target.id === "b-export-csv") exportCsv();
+    if (e.target.id === "b-settings") { var sp = $("setp"); sp.hidden = !sp.hidden; $("b-settings").setAttribute("aria-expanded", String(!sp.hidden)); }
     if (e.target.id === "b-import") $("file").click();
     if (e.target.id === "b-refresh") {
       try { localStorage.removeItem(CACHE_KEY); } catch (er) {}
@@ -878,11 +1005,13 @@ select#lang {
     var r = new FileReader();
     r.onload = function () {
       try {
+        if (/\.csv$/i.test(file.name) || !/^\s*[\[{]/.test(r.result)) { importCsv(r.result); return; }
         var d = JSON.parse(r.result);
         var arr = Array.isArray(d) ? d : d.caught;
         if (Array.isArray(arr)) arr.forEach(function (n) { if (Number.isInteger(n) && n > 0) caught.add(n); });
         if (!Array.isArray(d) && Array.isArray(d.excluded)) d.excluded.forEach(function (n) { if (Number.isInteger(n) && n > 0) excluded.add(n); });
         if (!Array.isArray(d) && Array.isArray(d.owned)) d.owned.forEach(function (n) { if (Number.isInteger(n) && n > 0) owned.add(n); });
+        if (!Array.isArray(d) && d.details) { applyExtra({ details: d.details }, false); saveDetails(); }
         saveCaught(); saveExcluded(); saveOwned(); render(); renderDetail();
       } catch (er) {}
     };
@@ -893,14 +1022,159 @@ select#lang {
   document.addEventListener("error", function (e) {
     var el = e.target;
     if (!el || el.tagName !== "IMG") return;
+    if (el.classList.contains("ballb")) { el.remove(); return; }
     if (el.dataset.fb && !el.dataset.fbd) { el.dataset.fbd = "1"; el.src = el.dataset.fb; return; }
     var par = el.parentNode;
     if (par) par.classList.add(par.classList.contains("fig") ? "broken" : "noimg");
     if (!par || !par.classList.contains("fig")) el.remove();
   }, true);
 
+  // ---------- Réglages : interface, marquage par lot, CSV ----------
+  function applyExtraText() {
+    var set = function (id, k) { var el = $(id); if (el) el.textContent = t(k); };
+    set("b-settings", "setBtn"); set("t-set-title", "setTitle"); set("t-set-help", "setHelp"); set("t-csv", "csvHelp");
+    set("t-o-gender", "optGender"); set("d-o-gender", "optGenderD"); set("t-o-cosm", "optCosm"); set("d-o-cosm", "optCosmD");
+    set("t-o-ot", "optOt"); set("d-o-ot", "optOtD"); set("t-o-ball", "optBall"); set("d-o-ball", "optBallD");
+    set("t-bulk", "bulkT"); set("b-export-csv", "expCsv");
+    $("bulk-btns").innerHTML = BULK_OPS.map(function (o) { return '<button type="button" data-act="bulk" data-op="' + o[0] + '">' + esc(t(o[1])) + "</button>"; }).join("");
+    syncSettingsUI();
+  }
+  function syncSettingsUI() { SETKEYS.forEach(function (k) { var el = $("o-" + k); if (el) el.checked = !!settings[k]; }); }
+  function applyExtra(x, replace) {
+    if (!x || typeof x !== "object") return;
+    var d = cleanDetails(x.details);
+    if (replace) details = d; else Object.keys(d).forEach(function (k) { if (!details[k]) details[k] = d[k]; });
+    if (replace && x.settings && typeof x.settings === "object") SETKEYS.forEach(function (k) { settings[k] = x.settings[k] ? 1 : 0; });
+    lsSet(DET_KEY, details); lsSet(SET_KEY, settings);
+    syncSettingsUI();
+    if (settings.ball) loadBallNames();
+  }
+  async function loadBallNames() {
+    var todo = BALLS.filter(function (b) { return !ballNames[b]; });
+    if (!todo.length) return;
+    await pool(todo, 6, async function (b) {
+      var it = await getJSON(API + "/item/" + b), n = {};
+      (it.names || []).forEach(function (x) { if (KEEP.indexOf(x.language.name) >= 0) n[x.language.name] = x.name; });
+      ballNames[b] = n;
+    }, []);
+    lsSet(BALLN_KEY, ballNames);
+    renderDetail();
+  }
+  function ballName(b) { return pick(ballNames[b] || {}, title(b.split("-"))); }
+  function detailFields(p, g) {
+    if (!g || !(settings.ot || settings.ball)) return "";
+    var d = details[p.id] || { b: "", o: "" }, h = "";
+    if (settings.ball) {
+      h += '<label class="dfield"><span>' + esc(t("ballL")) + '</span><select id="d-ball"><option value="">' + esc(t("ballNone")) + "</option>" +
+        BALLS.map(function (b) { return '<option value="' + b + '"' + (d.b === b ? " selected" : "") + ">" + esc(ballName(b)) + "</option>"; }).join("") + "</select></label>";
+    }
+    if (settings.ot) h += '<label class="dfield"><span>' + esc(t("otL")) + '</span><input id="d-ot" type="text" maxlength="40" value="' + esc(d.o) + '" autocomplete="off"></label>';
+    return h;
+  }
+  document.addEventListener("change", function (e) {
+    var id = e.target && e.target.id;
+    if (id === "d-ball" || id === "d-ot") {
+      if (!selected) return;
+      var d = details[selected] || { b: "", o: "" };
+      if (id === "d-ball") d.b = BALLS.indexOf(e.target.value) >= 0 ? e.target.value : ""; else d.o = e.target.value.trim().slice(0, 40);
+      if (d.b || d.o) details[selected] = d; else delete details[selected];
+      saveDetails(); render();
+    } else if (id && id.indexOf("o-") === 0 && SETKEYS.indexOf(id.slice(2)) >= 0) {
+      var k = id.slice(2);
+      settings[k] = e.target.checked ? 1 : 0;
+      saveSettings();
+      if (f.form === "female" && !settings.gender) f.form = "all";
+      if (f.form === "cosm" && !settings.cosm) f.form = "all";
+      var cur = selected && entry(selected);
+      if (cur && ((cur.f === "female" && !settings.gender) || (cur.f === "cosm" && !settings.cosm))) selected = null;
+      if (k === "ball" && settings.ball) loadBallNames();
+      render(); renderDetail();
+    }
+  });
+  function bulk(op) {
+    var shown = filtered(dexList());
+    if (!shown.length) return;
+    if (!window.confirm(t("bulkAsk").replace("{n}", shown.length))) return;
+    shown.forEach(function (p) {
+      var id = p.id;
+      if (op === "ex") { excluded.add(id); return; }
+      if (op === "unex") { excluded.delete(id); return; }
+      if (excluded.has(id)) return;
+      if (op === "shiny") { caught.add(id); owned.add(id); }
+      else if (op === "unshiny") caught.delete(id);
+      else if (op === "cap") owned.add(id);
+      else if (op === "uncap") { if (!caught.has(id)) owned.delete(id); }
+    });
+    saveCaught(); saveOwned(); saveExcluded();
+    render(); renderDetail();
+  }
+  function csvCell(v, sep) { v = String(v); return v.indexOf(sep) >= 0 || /["\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function exportCsv() {
+    var sep = lang === "fr" ? ";" : ",", rows = [["numero", "nom", "possede", "shiny", "exclu", "balle", "dresseur"]];
+    dexList().forEach(function (p) {
+      var d = details[p.id] || {}, fl = formLabel(p);
+      rows.push([p.id, nameOf(p) + (fl ? " (" + fl + ")" : ""), hasN(p.id) ? 1 : 0, caught.has(p.id) ? 1 : 0, excluded.has(p.id) ? 1 : 0, d.b || "", d.o || ""]);
+    });
+    var text = "﻿" + rows.map(function (r) { return r.map(function (c) { return csvCell(c, sep); }).join(sep); }).join("\r\n") + "\r\n";
+    var blob = new Blob([text], { type: "text/csv;charset=utf-8" }), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "pokedex-shiny.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function csvRows(text, sep) {
+    var rows = [], row = [], cell = "", q = false, i, c;
+    for (i = 0; i < text.length; i++) {
+      c = text.charAt(i);
+      if (q) { if (c === '"') { if (text.charAt(i + 1) === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === sep) { row.push(cell); cell = ""; }
+      else if (c === "\n" || c === "\r") { if (c === "\r" && text.charAt(i + 1) === "\n") i++; row.push(cell); cell = ""; rows.push(row); row = []; }
+      else cell += c;
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (x) { return x.trim() !== ""; }); });
+  }
+  var YES = /^(1|x|oui|yes|true|vrai)$/i;
+  function importCsv(text) {
+    text = String(text).replace(/^﻿/, "");
+    var first = text.split(/\r?\n/)[0] || "", sep = first.indexOf(";") >= 0 ? ";" : first.indexOf("\t") >= 0 ? "\t" : ",";
+    var rows = csvRows(text, sep), col = { n: 0, o: 1, s: 2, x: 3, b: 4, d: 5 }, ok = 0, bad = 0;
+    if (rows.length && !/^\s*\d+\s*$/.test(rows[0][0])) {
+      var H = rows.shift().map(function (h) { return norm(h).trim(); });
+      col = { n: -1, o: -1, s: -1, x: -1, b: -1, d: -1 };
+      H.forEach(function (h, i) {
+        if (/^(numero|number|id|no|n°|n)$/.test(h)) col.n = i;
+        else if (/^(possede|owned|capture|captured|own)$/.test(h)) col.o = i;
+        else if (/^(shiny|chromatique)$/.test(h)) col.s = i;
+        else if (/^(exclu|excluded|exclude)$/.test(h)) col.x = i;
+        else if (/^(balle|ball|pokeball)$/.test(h)) col.b = i;
+        else if (/^(dresseur|ot|trainer)$/.test(h)) col.d = i;
+      });
+      if (col.n < 0) col.n = 0;
+    }
+    var get = function (r, i) { return i >= 0 && i < r.length ? r[i].trim() : ""; };
+    rows.forEach(function (r) {
+      var id = Number(get(r, col.n));
+      if (!Number.isInteger(id) || id <= 0 || id >= 3000000) { bad++; return; }
+      if (YES.test(get(r, col.o))) owned.add(id);
+      if (YES.test(get(r, col.s))) { caught.add(id); owned.add(id); }
+      if (YES.test(get(r, col.x))) excluded.add(id);
+      var b = get(r, col.b).toLowerCase().replace(/[\s_]+/g, "-"), o = get(r, col.d).slice(0, 40);
+      if (BALLS.indexOf(b) >= 0 || o) {
+        var d = details[id] || { b: "", o: "" };
+        if (BALLS.indexOf(b) >= 0) d.b = b;
+        if (o) d.o = o;
+        details[id] = d;
+      }
+      ok++;
+    });
+    saveCaught(); saveOwned(); saveExcluded(); saveDetails();
+    render(); renderDetail();
+    $("io-msg").textContent = t("csvDone").replace("{n}", ok).replace("{k}", bad);
+  }
+
   function exportData() {
-    var blob = new Blob([JSON.stringify({ app: "pokedex-shiny", caught: Array.from(caught).sort(function (a, b) { return a - b; }), excluded: Array.from(excluded).sort(function (a, b) { return a - b; }), owned: Array.from(owned).sort(function (a, b) { return a - b; }) })], { type: "application/json" });
+    var blob = new Blob([JSON.stringify({ app: "pokedex-shiny", caught: Array.from(caught).sort(function (a, b) { return a - b; }), excluded: Array.from(excluded).sort(function (a, b) { return a - b; }), owned: Array.from(owned).sort(function (a, b) { return a - b; }), details: details, settings: settings })], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "pokedex-shiny.json";
     document.body.appendChild(a); a.click(); a.remove();
@@ -973,7 +1247,7 @@ select#lang {
 
   async function pushNow() {
     var stamp = getMeta().changedAt, now = Date.now();
-    var row = { user_id: uid, owned: arr(owned), caught: arr(caught), excluded: arr(excluded), updated_at: new Date(now).toISOString() };
+    var row = { user_id: uid, owned: arr(owned), caught: arr(caught), excluded: arr(excluded), extra: { details: details, settings: settings }, updated_at: new Date(now).toISOString() };
     var res = await sb.from("progress").upsert(row, { onConflict: "user_id" });
     if (res.error) throw res.error;
     var m = getMeta(); m.uid = uid; m.last = now;
@@ -983,6 +1257,7 @@ select#lang {
   function applyRemote(rm) {
     owned = new Set(ints(rm.owned)); caught = new Set(ints(rm.caught)); excluded = new Set(ints(rm.excluded));
     lsSet(OWNED_KEY, arr(owned)); lsSet(CAUGHT_KEY, arr(caught)); lsSet(EXCLUDED_KEY, arr(excluded));
+    applyExtra(rm.extra, true);
     var m = getMeta(); m.uid = uid; m.last = Date.parse(rm.updated_at); m.dirty = false; m.changedAt = 0; setMeta(m);
     render(); renderDetail();
   }
@@ -991,6 +1266,7 @@ select#lang {
     ints(rm.owned).forEach(function (n) { owned.add(n); });
     ints(rm.caught).forEach(function (n) { caught.add(n); });
     ints(rm.excluded).forEach(function (n) { excluded.add(n); });
+    applyExtra(rm.extra, false);
     lsSet(OWNED_KEY, arr(owned)); lsSet(CAUGHT_KEY, arr(caught)); lsSet(EXCLUDED_KEY, arr(excluded));
     render(); renderDetail();
   }
@@ -1001,7 +1277,7 @@ select#lang {
     syncBusy = true; syncState = "busy"; renderSyncUI();
     var ok = false;
     try {
-      var r = await sb.from("progress").select("owned,caught,excluded,updated_at").eq("user_id", uid).maybeSingle();
+      var r = await sb.from("progress").select("owned,caught,excluded,extra,updated_at").eq("user_id", uid).maybeSingle();
       if (r.error) throw r.error;
       var rm = r.data, m = getMeta();
       if (!rm) {
@@ -1085,6 +1361,7 @@ select#lang {
   $("lang").innerHTML = LANGS.map(function (l) { return '<option value="' + l[0] + '">' + esc(l[1]) + "</option>"; }).join("");
   $("lang").value = lang;
   applyLang();
+  if (settings.ball) loadBallNames();
   start();
   initSync();
 })();
