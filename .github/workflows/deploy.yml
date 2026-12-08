@@ -90,13 +90,25 @@ jobs:
         with:
           path: dist
 
+      # GitHub ne retrouve parfois pas l'artefact juste après son envoi ("No artifacts named github-pages") :
+      # on réessaie une fois après une courte pause avant de déclarer l'échec.
       - name: Publier
         id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Pause avant un second essai
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 20
+
+      - name: Publier (second essai)
+        id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
       - name: Vérifier la page en ligne
         env:
-          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          PAGE_URL: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
         run: |
           curl -fsSL --retry 6 --retry-delay 5 --retry-all-errors "$PAGE_URL" -o page.html
           grep -q "Pokédex" page.html
