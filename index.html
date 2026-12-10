@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://raw.githubusercontent.com; connect-src 'self' https://pokeapi.co https://*.supabase.co; manifest-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>MyShinydex</title>
 <meta name="description" content="MyShinydex : suis ta collection de Pokémon shiny, génération par génération. Gratuit, sans compte obligatoire, synchro entre appareils. / Track your shiny Pokémon collection, free.">
 <meta name="theme-color" content="#F1F2F6">
@@ -373,6 +375,7 @@ select#lang {
 .gear { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 12px; font-weight: 600; font-size: 13px; width: fit-content; }
 .setp, .bulk { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 14px 16px; display: grid; gap: 10px; }
 .setp[hidden] { display: none; }
+.sbb.danger { color: var(--danger); border-color: var(--danger); }
 .setp h2 { font-size: 15px; margin: 0; }
 .bulk summary { cursor: pointer; font-weight: 700; font-size: 15px; }
 .opt { display: grid; gap: 2px; }
@@ -436,6 +439,7 @@ select#lang {
       <div class="sbrow" id="sync-in" hidden>
         <span id="sync-as"></span><span id="sync-last"></span>
         <button type="button" class="sbb" id="sync-out"></button>
+        <button type="button" class="sbb danger" id="sync-del"></button>
       </div>
       <p class="sbmsg" id="sync-msg" role="status"></p>
     </section>
@@ -1197,15 +1201,17 @@ select#lang {
   $("file").addEventListener("change", function (e) {
     var file = e.target.files && e.target.files[0];
     if (!file) return;
+    if (file.size > 2000000) { $("io-msg").textContent = t("fileBig"); e.target.value = ""; return; }
     var r = new FileReader();
     r.onload = function () {
       try {
         if (/\.csv$/i.test(file.name) || !/^\s*[\[{]/.test(r.result)) { importCsv(r.result); return; }
         var d = JSON.parse(r.result);
         var arr = Array.isArray(d) ? d : d.caught;
-        if (Array.isArray(arr)) arr.forEach(function (n) { if (Number.isInteger(n) && n > 0) caught.add(n); });
-        if (!Array.isArray(d) && Array.isArray(d.excluded)) d.excluded.forEach(function (n) { if (Number.isInteger(n) && n > 0) excluded.add(n); });
-        if (!Array.isArray(d) && Array.isArray(d.owned)) d.owned.forEach(function (n) { if (Number.isInteger(n) && n > 0) owned.add(n); });
+        var okId = function (n) { return Number.isInteger(n) && n > 0 && n < 1e8; };
+        if (Array.isArray(arr)) arr.slice(0, 20000).forEach(function (n) { if (okId(n)) caught.add(n); });
+        if (!Array.isArray(d) && Array.isArray(d.excluded)) d.excluded.slice(0, 20000).forEach(function (n) { if (okId(n)) excluded.add(n); });
+        if (!Array.isArray(d) && Array.isArray(d.owned)) d.owned.slice(0, 20000).forEach(function (n) { if (okId(n)) owned.add(n); });
         if (!Array.isArray(d) && d.details) { applyExtra({ details: d.details }, false); saveDetails(); }
         saveCaught(); saveExcluded(); saveOwned(); render(); renderDetail();
       } catch (er) {}
@@ -1225,7 +1231,7 @@ select#lang {
   }, true);
 
   // ---------- Réglages : interface, marquage par lot, CSV ----------
-  var LEGAL = { fr: "<h2 id=\"legal-title\">Mentions légales et confidentialité</h2>\n<h3>Éditeur</h3><p>MyShinydex est un site personnel non professionnel, édité par Nbnnews. Contact : <a href=\"mailto:contact@myshinydex.com\">contact@myshinydex.com</a>.</p>\n<h3>Hébergement</h3><p>GitHub, Inc., 88 Colin P. Kelly Jr Street, San Francisco, CA 94107, États-Unis (GitHub Pages).</p>\n<h3>Données personnelles</h3>\n<ul><li><b>Sans compte</b> : ta collection reste uniquement dans ton navigateur (stockage local). Rien n'est envoyé à nos serveurs.</li>\n<li><b>Avec la synchronisation</b> : on conserve ton adresse e-mail (pour t'identifier) et ta progression (captures, réglages). Ces données sont stockées chez Supabase, dans l'Union européenne (Irlande). Les e-mails de connexion sont envoyés via Brevo. Avec « Continuer avec Google », on reçoit seulement ton adresse e-mail, jamais ton mot de passe.</li>\n<li><b>Finalité</b> : synchroniser ta collection entre tes appareils. Pas de publicité, pas de statistiques de suivi, aucune revente de données.</li>\n<li><b>Durée</b> : tant que ton compte existe. Pour le supprimer avec tes données, écris à <a href=\"mailto:contact@myshinydex.com\">contact@myshinydex.com</a> depuis l'adresse du compte.</li>\n<li><b>Tes droits</b> : accès, rectification, effacement, opposition, portabilité (l'export CSV est disponible dans l'appli). Tu peux aussi saisir la CNIL (cnil.fr).</li></ul>\n<h3>Stockage local</h3><p>Le site utilise le stockage de ton navigateur uniquement pour fonctionner (collection, réglages, langue, session). Il n'y a pas de cookie de suivi, donc pas de bandeau de consentement.</p>\n<h3>Services tiers</h3><p>Pour s'afficher, la page charge des fichiers depuis PokeAPI (pokeapi.co), GitHub (images), jsDelivr (bibliothèque de synchronisation) et Google Fonts (polices). Ces services reçoivent l'adresse IP du visiteur pour envoyer les fichiers.</p>\n<h3>Propriété</h3><p>Pokémon, ses noms et ses images sont des marques de Nintendo, Creatures Inc., GAME FREAK inc. et The Pokémon Company. MyShinydex est un projet de fan gratuit, non affilié à ces sociétés et non approuvé par elles. Le lien Ko-fi permet seulement un don volontaire, sans contrepartie.</p>", en: "<h2 id=\"legal-title\">Legal notice and privacy</h2>\n<h3>Publisher</h3><p>MyShinydex is a personal, non-professional website published by Nbnnews. Contact: <a href=\"mailto:contact@myshinydex.com\">contact@myshinydex.com</a>.</p>\n<h3>Hosting</h3><p>GitHub, Inc., 88 Colin P. Kelly Jr Street, San Francisco, CA 94107, USA (GitHub Pages).</p>\n<h3>Personal data</h3>\n<ul><li><b>Without an account</b>: your collection stays only in your browser (local storage). Nothing is sent to our servers.</li>\n<li><b>With sync</b>: we keep your email address (to identify you) and your progress (catches, settings). This data is stored at Supabase, in the European Union (Ireland). Sign-in emails are sent through Brevo. With \"Continue with Google\", we only receive your email address, never your password.</li>\n<li><b>Purpose</b>: syncing your collection across your devices. No ads, no tracking analytics, no resale of data.</li>\n<li><b>Retention</b>: as long as your account exists. To delete it with your data, email <a href=\"mailto:contact@myshinydex.com\">contact@myshinydex.com</a> from the account's address.</li>\n<li><b>Your rights</b>: access, rectification, erasure, objection, portability (CSV export is available in the app). You may also contact your data protection authority (in France, the CNIL, cnil.fr).</li></ul>\n<h3>Local storage</h3><p>The site uses your browser's storage only to work (collection, settings, language, session). There are no tracking cookies, so no consent banner.</p>\n<h3>Third-party services</h3><p>To display, the page loads files from PokeAPI (pokeapi.co), GitHub (images), jsDelivr (sync library) and Google Fonts (fonts). These services receive the visitor's IP address to deliver the files.</p>\n<h3>Ownership</h3><p>Pokémon, its names and images are trademarks of Nintendo, Creatures Inc., GAME FREAK inc. and The Pokémon Company. MyShinydex is a free fan project, not affiliated with or endorsed by these companies. The Ko-fi link is only a voluntary donation, with nothing in return.</p>" };
+  var LEGAL = { fr: "<h2 id=\"legal-title\">Mentions légales et confidentialité</h2>\n<h3>Éditeur</h3><p>MyShinydex est un site personnel non professionnel, édité par Nbnnews. Contact : <a href=\"mailto:contact@myshinydex.com\">contact@myshinydex.com</a>.</p>\n<h3>Hébergement</h3><p>GitHub, Inc., 88 Colin P. Kelly Jr Street, San Francisco, CA 94107, États-Unis (GitHub Pages).</p>\n<h3>Données personnelles</h3>\n<ul><li><b>Sans compte</b> : ta collection reste uniquement dans ton navigateur (stockage local). Rien n'est envoyé à nos serveurs.</li>\n<li><b>Avec la synchronisation</b> : on conserve ton adresse e-mail (pour t'identifier) et ta progression (captures, réglages). Ces données sont stockées chez Supabase, dans l'Union européenne (Irlande). Les e-mails de connexion sont envoyés via Brevo. Avec « Continuer avec Google », on reçoit seulement ton adresse e-mail, jamais ton mot de passe.</li>\n<li><b>Finalité</b> : synchroniser ta collection entre tes appareils. Pas de publicité, pas de statistiques de suivi, aucune revente de données.</li>\n<li><b>Durée</b> : tant que ton compte existe. Pour le supprimer avec tes données, utilise « Supprimer mon compte » dans le menu (suppression immédiate), ou écris à <a href=\"mailto:contact@myshinydex.com\">contact@myshinydex.com</a> depuis l'adresse du compte.</li>\n<li><b>Tes droits</b> : accès, rectification, effacement, opposition, portabilité (l'export CSV est disponible dans l'appli). Tu peux aussi saisir la CNIL (cnil.fr).</li></ul>\n<h3>Stockage local</h3><p>Le site utilise le stockage de ton navigateur uniquement pour fonctionner (collection, réglages, langue, session). Il n'y a pas de cookie de suivi, donc pas de bandeau de consentement.</p>\n<h3>Services tiers</h3><p>Pour s'afficher, la page charge des fichiers depuis PokeAPI (pokeapi.co), GitHub (images), jsDelivr (bibliothèque de synchronisation) et Google Fonts (polices). Ces services reçoivent l'adresse IP du visiteur pour envoyer les fichiers.</p>\n<h3>Propriété</h3><p>Pokémon, ses noms et ses images sont des marques de Nintendo, Creatures Inc., GAME FREAK inc. et The Pokémon Company. MyShinydex est un projet de fan gratuit, non affilié à ces sociétés et non approuvé par elles. Le lien Ko-fi permet seulement un don volontaire, sans contrepartie.</p>", en: "<h2 id=\"legal-title\">Legal notice and privacy</h2>\n<h3>Publisher</h3><p>MyShinydex is a personal, non-professional website published by Nbnnews. Contact: <a href=\"mailto:contact@myshinydex.com\">contact@myshinydex.com</a>.</p>\n<h3>Hosting</h3><p>GitHub, Inc., 88 Colin P. Kelly Jr Street, San Francisco, CA 94107, USA (GitHub Pages).</p>\n<h3>Personal data</h3>\n<ul><li><b>Without an account</b>: your collection stays only in your browser (local storage). Nothing is sent to our servers.</li>\n<li><b>With sync</b>: we keep your email address (to identify you) and your progress (catches, settings). This data is stored at Supabase, in the European Union (Ireland). Sign-in emails are sent through Brevo. With \"Continue with Google\", we only receive your email address, never your password.</li>\n<li><b>Purpose</b>: syncing your collection across your devices. No ads, no tracking analytics, no resale of data.</li>\n<li><b>Retention</b>: as long as your account exists. To delete it with your data, use \"Delete my account\" in the menu (immediate), or email <a href=\"mailto:contact@myshinydex.com\">contact@myshinydex.com</a> from the account's address.</li>\n<li><b>Your rights</b>: access, rectification, erasure, objection, portability (CSV export is available in the app). You may also contact your data protection authority (in France, the CNIL, cnil.fr).</li></ul>\n<h3>Local storage</h3><p>The site uses your browser's storage only to work (collection, settings, language, session). There are no tracking cookies, so no consent banner.</p>\n<h3>Third-party services</h3><p>To display, the page loads files from PokeAPI (pokeapi.co), GitHub (images), jsDelivr (sync library) and Google Fonts (fonts). These services receive the visitor's IP address to deliver the files.</p>\n<h3>Ownership</h3><p>Pokémon, its names and images are trademarks of Nintendo, Creatures Inc., GAME FREAK inc. and The Pokémon Company. MyShinydex is a free fan project, not affiliated with or endorsed by these companies. The Ko-fi link is only a voluntary donation, with nothing in return.</p>" };
   function setLegal(open) {
     var m = $("legal"), b = $("legalbd");
     if (open) { setMenu(false); $("legal-body").innerHTML = LEGAL[lang === "fr" ? "fr" : "en"]; }
@@ -1427,6 +1433,16 @@ select#lang {
   Object.keys(SV).forEach(function (l) { if (l !== "fr" && l !== "en") { SV[l][3] = SV.en[3]; SV[l][4] = SV.en[4]; } });
   Object.keys(SV).forEach(function (l) { T[l].syncRate = l === "fr" ? "Trop de demandes d'e-mail pour le moment. Réessaie dans un moment." : "Too many email requests right now. Try again in a while."; });
   Object.keys(SV).forEach(function (l) { SK.forEach(function (k, i) { T[l][k] = SV[l][i]; }); });
+  Object.keys(SV).forEach(function (l) {
+    var fr = l === "fr";
+    T[l].syncDel = fr ? "Supprimer mon compte" : "Delete my account";
+    T[l].syncDelAsk = fr ? "Supprimer définitivement ton compte et ta collection synchronisée ? Cette action est irréversible. Ta collection reste enregistrée dans ce navigateur." : "Permanently delete your account and synced collection? This cannot be undone. Your collection stays saved in this browser.";
+    T[l].syncDelWord = fr ? "SUPPRIMER" : "DELETE";
+    T[l].syncDelType = fr ? "Pour confirmer, tape SUPPRIMER :" : "To confirm, type DELETE:";
+    T[l].syncDelDone = fr ? "Compte supprimé. Ta collection reste dans ce navigateur." : "Account deleted. Your collection stays in this browser.";
+    T[l].syncDelErr = fr ? "La suppression a échoué. Réessaie, ou écris à contact@myshinydex.com." : "Deletion failed. Try again, or email contact@myshinydex.com.";
+    T[l].fileBig = fr ? "Fichier trop gros (2 Mo maximum)." : "File too large (2 MB maximum).";
+  });
 
   function getMeta() { var m = lsGet(SYNC_META_KEY); return m && typeof m === "object" ? m : { uid: null, last: 0, dirty: false, changedAt: 0 }; }
   function setMeta(m) { lsSet(SYNC_META_KEY, m); }
@@ -1455,7 +1471,7 @@ select#lang {
     $("sync-google").textContent = t("syncGoogle");
     $("sync-code").placeholder = t("syncCode"); $("sync-code").setAttribute("aria-label", t("syncCode"));
     $("sync-verify").textContent = t("syncVerify"); $("sync-change").textContent = t("syncChange");
-    $("sync-out").textContent = t("syncOut");
+    $("sync-out").textContent = t("syncOut"); $("sync-del").textContent = t("syncDel");
     var signed = !!uid;
     $("sync-help").hidden = signed;
     $("sync-google").hidden = signed;
@@ -1537,6 +1553,7 @@ select#lang {
     if (!syncConfigured()) return;
     var s = document.createElement("script");
     s.src = SB_LIB; s.async = true;
+    s.integrity = "sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"; s.crossOrigin = "anonymous";   // empreinte de la version fixée
     s.onload = bootSync;
     s.onerror = function () { setMsg(t("syncErr")); };
     document.head.appendChild(s);
@@ -1572,6 +1589,18 @@ select#lang {
     if (r && r.error) setMsg(t("syncMailErr"));
   });
   $("sync-change").addEventListener("click", function () { syncStep = "email"; setMsg(""); renderSyncUI(); });
+  $("sync-del").addEventListener("click", async function () {
+    if (!sb || !uid) return;
+    if (!window.confirm(t("syncDelAsk"))) return;
+    var typed = window.prompt(t("syncDelType"));
+    if (!typed || typed.trim().toUpperCase() !== t("syncDelWord")) return;
+    clearTimeout(pushTimer);
+    try { var r = await sb.rpc("delete_my_account"); if (r.error) throw r.error; } catch (er) { setMsg(t("syncDelErr")); return; }
+    try { await sb.auth.signOut(); } catch (er) {}
+    setMeta({ uid: null, last: 0, dirty: false, changedAt: 0 });
+    handleSession(null);
+    setMsg(t("syncDelDone"));
+  });
   $("sync-out").addEventListener("click", async function () {
     if (!sb) return;
     try { await sb.auth.signOut(); } catch (er) {}
