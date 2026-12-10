@@ -431,6 +431,7 @@ select#lang {
       <div class="opt"><label class="dfield" for="o-style"><span id="t-o-style"></span></label><select id="o-style"></select></div>
       <div class="opt"><label class="dfield" for="o-sprite"><span id="t-o-sprite"></span></label><select id="o-sprite"></select></div>
       <p class="gnote" id="t-csv"></p>
+      <div class="brow"><button type="button" id="b-export-csv"></button><button type="button" id="b-import-csv"></button></div>
     </section>
     <button type="button" class="legalbtn" id="b-legal"></button>
     <a class="kofi" id="kofi" href="https://ko-fi.com/nbnnews" target="_blank" rel="noopener noreferrer"></a>
@@ -464,11 +465,6 @@ select#lang {
     <div class="frow"><label class="flabel" for="q" id="l-q"></label><input class="search" id="q" type="search" autocomplete="off"></div>
   </section>
 
-  <details class="bulk" id="bulk"><summary id="t-bulk"></summary>
-    <div class="brow" id="bulk-btns"></div>
-    <p class="gnote" id="bulk-note"></p>
-  </details>
-
   <div class="main">
     <section>
       <div class="meta" id="count"></div>
@@ -486,7 +482,6 @@ select#lang {
 
   <footer class="foot">
     <button type="button" id="b-export"></button>
-    <button type="button" id="b-export-csv"></button>
     <button type="button" id="b-import"></button>
     <button type="button" id="b-refresh"></button>
     <input type="file" id="file" accept="application/json,.json,text/csv,.csv" hidden>
@@ -575,7 +570,6 @@ select#lang {
   function applySize() { var st = document.documentElement.style; if (st && st.setProperty) st.setProperty("--art", settings.size + "px"); }
   var details = {};
   var BALLS = "poke-ball great-ball ultra-ball master-ball premier-ball luxury-ball timer-ball repeat-ball nest-ball net-ball dive-ball heal-ball quick-ball dusk-ball cherish-ball safari-ball sport-ball park-ball level-ball lure-ball moon-ball friend-ball love-ball heavy-ball fast-ball dream-ball beast-ball strange-ball".split(" ");
-  var BULK_OPS = [["shiny", "bShiny"], ["unshiny", "bUnshiny"], ["cap", "bCap"], ["uncap", "bUncap"], ["ex", "bEx"], ["unex", "bUnex"]];
   // Formes cosmétiques (sans effet en combat) ; la forme par défaut reste l'entrée de base. Ordre à ne jamais changer : il fixe les identifiants.
   var COSM = [
     [201, "b c d e f g h i j k l m n o p q r s t u v w x y z exclamation question"], [412, "sandy trash"], [422, "east"], [423, "east"],
@@ -642,7 +636,7 @@ select#lang {
       ballL: "Poké Ball", ballNone: "— Aucune —", otL: "Dresseur d'origine", fFemale: "Femelle", fMale: "Mâle", fCosm: "Forme cosmétique",
       bulkT: "Marquage par lot", bulkN: "S'applique aux {n} Pokémon actuellement affichés (selon tes filtres).", bulkAsk: "Appliquer à {n} Pokémon affichés ?",
       bShiny: "Marquer shiny obtenu", bUnshiny: "Retirer le shiny", bCap: "Marquer capturé", bUncap: "Retirer capturé", bEx: "Exclure", bUnex: "Réinclure",
-      expCsv: "Exporter en CSV", csvDone: "{n} lignes importées, {k} ignorées.",
+      expCsv: "Exporter en CSV", impCsv: "Importer un CSV", csvDone: "{n} lignes importées, {k} ignorées.",
       csvHelp: "Import CSV : une ligne par Pokémon avec les colonnes numero;possede;shiny (1 pour appliquer ; vide ou 0 ne supprime rien). Colonnes facultatives : exclu, balle, dresseur. Pour les formes, exporte d'abord le CSV pour récupérer les numéros." },
     en: { setBtn: "⚙ Settings", setTitle: "Collection settings", setHelp: "Choose what to track in your Pokédex and shinies. Unticking an option deletes nothing.",
       optGender: "Gender differences", optGenderD: "Adds the visible female forms (Pikachu, Hippopotas…). The male stays the base entry.",
@@ -652,7 +646,7 @@ select#lang {
       ballL: "Poké Ball", ballNone: "— None —", otL: "Original trainer", fFemale: "Female", fMale: "Male", fCosm: "Cosmetic form",
       bulkT: "Bulk marking", bulkN: "Applies to the {n} Pokémon currently shown (per your filters).", bulkAsk: "Apply to {n} shown Pokémon?",
       bShiny: "Mark shiny owned", bUnshiny: "Remove shiny", bCap: "Mark caught", bUncap: "Remove caught", bEx: "Exclude", bUnex: "Include again",
-      expCsv: "Export CSV", csvDone: "{n} rows imported, {k} skipped.",
+      expCsv: "Export CSV", impCsv: "Import CSV", csvDone: "{n} rows imported, {k} skipped.",
       csvHelp: "CSV import: one row per Pokémon with columns numero;possede;shiny (1 to apply; empty or 0 removes nothing). Optional columns: exclu, balle, dresseur. For forms, export the CSV first to get the numbers." }
   };
   Object.keys(T).forEach(function (l) { var src = NEWT[l === "fr" ? "fr" : "en"]; Object.keys(src).forEach(function (k) { T[l][k] = src[k]; }); });
@@ -1007,7 +1001,6 @@ select#lang {
     $("grid").innerHTML = shown.map(tileHTML).join("");
     $("empty").hidden = shown.length > 0 || all.length === 0;
     $("count").textContent = t("count").replace("{n}", shown.length).replace("{t}", base);
-    $("bulk-note").textContent = t("bulkN").replace("{n}", shown.length);
   }
   function scheduleRender() {
     if (renderTimer) return;
@@ -1130,13 +1123,13 @@ select#lang {
       else if (a === "exclude") toggleEx(id);
       else if (a === "excl-detail") toggleEx(selected);
       else if (a === "close") { selected = null; render(); renderDetail(); }
-      else if (a === "bulk") bulk(act.dataset.op);
       return;
     }
     if (e.target.id === "reset") { f = { gen: 0, cat: "all", form: "all", st: "all", q: "" }; $("q").value = ""; render(); }
     if (e.target.id === "retry") start();
     if (e.target.id === "b-export") exportData();
     if (e.target.id === "b-export-csv") exportCsv();
+    if (e.target.id === "b-import-csv") $("file").click();
     if (e.target.id === "b-import") $("file").click();
     if (e.target.id === "b-refresh") {
       try { localStorage.removeItem(CACHE_KEY); } catch (er) {}
@@ -1207,8 +1200,7 @@ select#lang {
     set("t-o-ot", "optOt"); set("d-o-ot", "optOtD"); set("t-o-ball", "optBall"); set("d-o-ball", "optBallD"); set("t-o-size", "optSize"); set("t-o-style", "optStyle"); set("t-o-sprite", "optSprite"); set("kofi", "kofi"); set("b-legal", "legalBtn"); set("b-filt", "filtersL"); set("b-legal-close", "close"); set("b-menu-close", "close");
     var sq = $("o-sprite"); if (sq) sq.innerHTML = ["2d", "3d"].map(function (k) { return '<option value="' + k + '">' + esc(t("sp_" + k)) + "</option>"; }).join("");
     var ss = $("o-style"); if (ss) ss.innerHTML = STYLES.map(function (k) { return '<option value="' + k + '">' + esc(t("st_" + k)) + "</option>"; }).join("");
-    set("t-bulk", "bulkT"); set("b-export-csv", "expCsv");
-    $("bulk-btns").innerHTML = BULK_OPS.map(function (o) { return '<button type="button" data-act="bulk" data-op="' + o[0] + '">' + esc(t(o[1])) + "</button>"; }).join("");
+    set("b-export-csv", "expCsv"); set("b-import-csv", "impCsv");
     syncSettingsUI();
   }
   function syncSettingsUI() {
@@ -1291,23 +1283,6 @@ select#lang {
       render(); renderDetail();
     }
   });
-  function bulk(op) {
-    var shown = filtered(dexList());
-    if (!shown.length) return;
-    if (!window.confirm(t("bulkAsk").replace("{n}", shown.length))) return;
-    shown.forEach(function (p) {
-      var id = p.id;
-      if (op === "ex") { excluded.add(id); return; }
-      if (op === "unex") { excluded.delete(id); return; }
-      if (excluded.has(id)) return;
-      if (op === "shiny") { caught.add(id); owned.add(id); }
-      else if (op === "unshiny") caught.delete(id);
-      else if (op === "cap") owned.add(id);
-      else if (op === "uncap") { if (!caught.has(id)) owned.delete(id); }
-    });
-    saveCaught(); saveOwned(); saveExcluded();
-    render(); renderDetail();
-  }
   function csvCell(v, sep) { v = String(v); return v.indexOf(sep) >= 0 || /["\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function exportCsv() {
     var sep = lang === "fr" ? ";" : ",", rows = [["numero", "nom", "possede", "shiny", "exclu", "balle", "dresseur"]];
