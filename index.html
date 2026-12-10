@@ -201,6 +201,8 @@ select#lang {
 
 /* Filtres */
 .filters { display: grid; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.qrow .flabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.qrow .search { max-width: 420px; }
 .frow { display: grid; grid-template-columns: 110px 1fr; gap: 8px 14px; align-items: center; }
 .flabel { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); font-weight: 600; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
@@ -478,6 +480,8 @@ select#lang {
     <div class="gcards" id="gens"></div>
   </section>
 
+  <div class="qrow"><label class="flabel" for="q" id="l-q"></label><input class="search" id="q" type="search" autocomplete="off"></div>
+
   <button type="button" class="sectog" id="b-filt" aria-expanded="true"></button>
   <section class="filters" id="filters">
     <div class="frow"><div class="flabel" id="l-gen"></div><div class="chips" id="f-gen" role="group" aria-labelledby="l-gen"></div></div>
@@ -485,7 +489,6 @@ select#lang {
     <div class="frow"><div class="flabel" id="l-form"></div><div class="fcol"><div class="chips" id="f-form" role="group" aria-labelledby="l-form"></div>
       <label class="toggle"><input type="checkbox" id="show-mega" checked><span id="t-showmega"></span></label></div></div>
     <div class="frow"><div class="flabel" id="l-st"></div><div class="chips" id="f-st" role="group" aria-labelledby="l-st"></div></div>
-    <div class="frow"><label class="flabel" for="q" id="l-q"></label><input class="search" id="q" type="search" autocomplete="off"></div>
   </section>
 
   <div class="main">
@@ -1011,7 +1014,7 @@ select#lang {
       if (f.st === "got" && !g) return false;
       if (f.st === "missing" && g) return false;
       if (q) {
-        var hay = norm(nameOf(p)) + " " + norm(p.n.en || p.s);
+        var hay = norm(nameOf(p)) + " " + norm(p.s) + " " + Object.keys(p.n || {}).map(function (k) { return norm(p.n[k]); }).join(" ");
         if (hay.indexOf(q) < 0 && String(p.b).indexOf(q) < 0) return false;
       }
       return true;
