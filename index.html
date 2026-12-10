@@ -345,6 +345,7 @@ select#lang {
     <div class="langrow"><label for="lang" id="t-lang"></label><select id="lang"></select></div>
     <section class="syncbar" id="syncbar" hidden aria-labelledby="t-sync-title">
       <div class="sbt"><b id="t-sync-title"></b><span id="sync-help"></span></div>
+      <button type="button" class="sbb pri" id="sync-google"></button>
       <form class="sbrow" id="sync-form-email">
         <input id="sync-email" type="email" required autocomplete="email" inputmode="email">
         <button type="submit" class="sbb pri" id="sync-send"></button>
@@ -571,7 +572,7 @@ select#lang {
       optGender: "Différences de genre", optGenderD: "Ajoute les formes femelles visibles (Pikachu, Hippopotas…). Le mâle reste l'entrée de base.",
       optCosm: "Formes alternatives cosmétiques", optCosmD: "Flabébé (rouge, jaune, bleu…), Zarbi, Prismillon, Couafarel, Théffroi (authentique)… Pas les formes régionales (Alola, Galar…), déjà incluses.",
       optOt: "Dresseur d'origine", optOtD: "Ajoute un champ « dresseur d'origine » sur chaque shiny obtenu.",
-      optSize: "Taille des tuiles", optStyle: "Style de l'interface", optSprite: "Sprites des Pokémon", kofi: "☕ Soutenir sur Ko-fi", cf_antique: "Authentique", cf_artisan: "Onéreuse", cf_masterpiece: "Exceptionnelle", sp_2d: "2D (classique)", sp_3d: "3D (rendus HOME)", st_classic: "Classique (clair/sombre auto)", st_dex: "Pokédex rouge", st_tokyo: "Néo Tokyo", st_paper: "Papier minimal", st_retro: "Rétro Game Boy", optBall: "Poké Ball", optBallD: "Ajoute le choix de la Ball dans laquelle chaque shiny a été capturé.",
+      optSize: "Taille des tuiles", optStyle: "Style de l'interface", optSprite: "Sprites des Pokémon", syncGoogle: "Continuer avec Google", kofi: "☕ Soutenir sur Ko-fi", cf_antique: "Authentique", cf_artisan: "Onéreuse", cf_masterpiece: "Exceptionnelle", sp_2d: "2D (classique)", sp_3d: "3D (rendus HOME)", st_classic: "Classique (clair/sombre auto)", st_dex: "Pokédex rouge", st_tokyo: "Néo Tokyo", st_paper: "Papier minimal", st_retro: "Rétro Game Boy", optBall: "Poké Ball", optBallD: "Ajoute le choix de la Ball dans laquelle chaque shiny a été capturé.",
       ballL: "Poké Ball", ballNone: "— Aucune —", otL: "Dresseur d'origine", fFemale: "Femelle", fMale: "Mâle", fCosm: "Forme cosmétique",
       bulkT: "Marquage par lot", bulkN: "S'applique aux {n} Pokémon actuellement affichés (selon tes filtres).", bulkAsk: "Appliquer à {n} Pokémon affichés ?",
       bShiny: "Marquer shiny obtenu", bUnshiny: "Retirer le shiny", bCap: "Marquer capturé", bUncap: "Retirer capturé", bEx: "Exclure", bUnex: "Réinclure",
@@ -581,7 +582,7 @@ select#lang {
       optGender: "Gender differences", optGenderD: "Adds the visible female forms (Pikachu, Hippopotas…). The male stays the base entry.",
       optCosm: "Cosmetic alternate forms", optCosmD: "Flabébé (red, yellow, blue…), Unown, Vivillon, Furfrou… Not regional forms (Alola, Galar…), already included.",
       optOt: "Original trainer", optOtD: "Adds an original trainer field on every shiny you own.",
-      optSize: "Tile size", optStyle: "Interface style", optSprite: "Pokémon sprites", kofi: "☕ Support on Ko-fi", cf_antique: "Antique", cf_artisan: "Artisan", cf_masterpiece: "Masterpiece", sp_2d: "2D (classic)", sp_3d: "3D (HOME renders)", st_classic: "Classic (auto light/dark)", st_dex: "Red Pokédex", st_tokyo: "Neo Tokyo", st_paper: "Minimal paper", st_retro: "Retro Game Boy", optBall: "Poké Ball", optBallD: "Adds a choice of the Ball each shiny was caught in.",
+      optSize: "Tile size", optStyle: "Interface style", optSprite: "Pokémon sprites", syncGoogle: "Continue with Google", kofi: "☕ Support on Ko-fi", cf_antique: "Antique", cf_artisan: "Artisan", cf_masterpiece: "Masterpiece", sp_2d: "2D (classic)", sp_3d: "3D (HOME renders)", st_classic: "Classic (auto light/dark)", st_dex: "Red Pokédex", st_tokyo: "Neo Tokyo", st_paper: "Minimal paper", st_retro: "Retro Game Boy", optBall: "Poké Ball", optBallD: "Adds a choice of the Ball each shiny was caught in.",
       ballL: "Poké Ball", ballNone: "— None —", otL: "Original trainer", fFemale: "Female", fMale: "Male", fCosm: "Cosmetic form",
       bulkT: "Bulk marking", bulkN: "Applies to the {n} Pokémon currently shown (per your filters).", bulkAsk: "Apply to {n} shown Pokémon?",
       bShiny: "Mark shiny owned", bUnshiny: "Remove shiny", bCap: "Mark caught", bUncap: "Remove caught", bEx: "Exclude", bUnex: "Include again",
@@ -1345,11 +1346,13 @@ select#lang {
     $("sync-help").textContent = t("syncHelp");
     $("sync-email").placeholder = t("syncEmail"); $("sync-email").setAttribute("aria-label", t("syncEmail"));
     $("sync-send").textContent = t("syncSend");
+    $("sync-google").textContent = t("syncGoogle");
     $("sync-code").placeholder = t("syncCode"); $("sync-code").setAttribute("aria-label", t("syncCode"));
     $("sync-verify").textContent = t("syncVerify"); $("sync-change").textContent = t("syncChange");
     $("sync-out").textContent = t("syncOut");
     var signed = !!uid;
     $("sync-help").hidden = signed;
+    $("sync-google").hidden = signed;
     $("sync-form-email").hidden = signed || syncStep !== "email";
     $("sync-form-code").hidden = signed || syncStep !== "code";
     $("sync-in").hidden = !signed;
@@ -1454,6 +1457,13 @@ select#lang {
     try { r = await sb.auth.verifyOtp({ email: pendingEmail, token: code, type: "email" }); } catch (er) { r = { error: er }; }
     if (r.error) { setMsg(t("syncBad")); return; }
     $("sync-code").value = ""; pendingEmail = "";
+  });
+  $("sync-google").addEventListener("click", async function () {
+    if (!sb) return;
+    setMsg("");
+    var r;
+    try { r = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } }); } catch (er) { r = { error: er }; }
+    if (r && r.error) setMsg(t("syncMailErr"));
   });
   $("sync-change").addEventListener("click", function () { syncStep = "email"; setMsg(""); renderSyncUI(); });
   $("sync-out").addEventListener("click", async function () {
