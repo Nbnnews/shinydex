@@ -1207,7 +1207,9 @@ select#lang {
     if (!q) { sugClose(); return; }
     var out = [];
     Object.keys(S).forEach(function (k) {
-      var p = S[k], best = 9, alt = "", nc = norm(nameOf(p)), i = nc.indexOf(q);
+      var p = S[k];
+      if (p.f) return;                                      // une suggestion par espèce, pas par forme
+      var best = 9, alt = "", nc = norm(nameOf(p)), i = nc.indexOf(q);
       if (i === 0) best = 0; else if (i > 0) best = 1;
       if (isNum && qn && String(p.b).indexOf(qn) === 0) best = Math.min(best, 0);
       if (best > 1) Object.keys(p.n || {}).forEach(function (l) {
