@@ -179,6 +179,8 @@ select#lang {
 .menu .close { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 4px 12px; }
 .menu .langrow { margin-bottom: 0; }
 .menu .setp { border: 0; padding: 0; background: none; }
+.menu .kofi { display: block; text-align: center; text-decoration: none; font-weight: 600; padding: 10px 12px; border-radius: 10px; background: #ff5e5b; color: #fff; }
+.menu .kofi:hover { filter: brightness(1.08); }
 
 /* Corps */
 .main { display: block; }
@@ -370,6 +372,7 @@ select#lang {
       <div class="opt"><label class="dfield" for="o-sprite"><span id="t-o-sprite"></span></label><select id="o-sprite"></select></div>
       <p class="gnote" id="t-csv"></p>
     </section>
+    <a class="kofi" id="kofi" href="https://ko-fi.com/nbnnews" target="_blank" rel="noopener noreferrer"></a>
   </aside>
   <div class="backdrop" id="menubd" hidden></div>
 
@@ -568,7 +571,7 @@ select#lang {
       optGender: "Différences de genre", optGenderD: "Ajoute les formes femelles visibles (Pikachu, Hippopotas…). Le mâle reste l'entrée de base.",
       optCosm: "Formes alternatives cosmétiques", optCosmD: "Flabébé (rouge, jaune, bleu…), Zarbi, Prismillon, Couafarel, Théffroi (authentique)… Pas les formes régionales (Alola, Galar…), déjà incluses.",
       optOt: "Dresseur d'origine", optOtD: "Ajoute un champ « dresseur d'origine » sur chaque shiny obtenu.",
-      optSize: "Taille des tuiles", optStyle: "Style de l'interface", optSprite: "Sprites des Pokémon", cf_antique: "Authentique", cf_artisan: "Onéreuse", cf_masterpiece: "Exceptionnelle", sp_2d: "2D (classique)", sp_3d: "3D (rendus HOME)", st_classic: "Classique (clair/sombre auto)", st_dex: "Pokédex rouge", st_tokyo: "Néo Tokyo", st_paper: "Papier minimal", st_retro: "Rétro Game Boy", optBall: "Poké Ball", optBallD: "Ajoute le choix de la Ball dans laquelle chaque shiny a été capturé.",
+      optSize: "Taille des tuiles", optStyle: "Style de l'interface", optSprite: "Sprites des Pokémon", kofi: "☕ Soutenir sur Ko-fi", cf_antique: "Authentique", cf_artisan: "Onéreuse", cf_masterpiece: "Exceptionnelle", sp_2d: "2D (classique)", sp_3d: "3D (rendus HOME)", st_classic: "Classique (clair/sombre auto)", st_dex: "Pokédex rouge", st_tokyo: "Néo Tokyo", st_paper: "Papier minimal", st_retro: "Rétro Game Boy", optBall: "Poké Ball", optBallD: "Ajoute le choix de la Ball dans laquelle chaque shiny a été capturé.",
       ballL: "Poké Ball", ballNone: "— Aucune —", otL: "Dresseur d'origine", fFemale: "Femelle", fMale: "Mâle", fCosm: "Forme cosmétique",
       bulkT: "Marquage par lot", bulkN: "S'applique aux {n} Pokémon actuellement affichés (selon tes filtres).", bulkAsk: "Appliquer à {n} Pokémon affichés ?",
       bShiny: "Marquer shiny obtenu", bUnshiny: "Retirer le shiny", bCap: "Marquer capturé", bUncap: "Retirer capturé", bEx: "Exclure", bUnex: "Réinclure",
@@ -578,7 +581,7 @@ select#lang {
       optGender: "Gender differences", optGenderD: "Adds the visible female forms (Pikachu, Hippopotas…). The male stays the base entry.",
       optCosm: "Cosmetic alternate forms", optCosmD: "Flabébé (red, yellow, blue…), Unown, Vivillon, Furfrou… Not regional forms (Alola, Galar…), already included.",
       optOt: "Original trainer", optOtD: "Adds an original trainer field on every shiny you own.",
-      optSize: "Tile size", optStyle: "Interface style", optSprite: "Pokémon sprites", cf_antique: "Antique", cf_artisan: "Artisan", cf_masterpiece: "Masterpiece", sp_2d: "2D (classic)", sp_3d: "3D (HOME renders)", st_classic: "Classic (auto light/dark)", st_dex: "Red Pokédex", st_tokyo: "Neo Tokyo", st_paper: "Minimal paper", st_retro: "Retro Game Boy", optBall: "Poké Ball", optBallD: "Adds a choice of the Ball each shiny was caught in.",
+      optSize: "Tile size", optStyle: "Interface style", optSprite: "Pokémon sprites", kofi: "☕ Support on Ko-fi", cf_antique: "Antique", cf_artisan: "Artisan", cf_masterpiece: "Masterpiece", sp_2d: "2D (classic)", sp_3d: "3D (HOME renders)", st_classic: "Classic (auto light/dark)", st_dex: "Red Pokédex", st_tokyo: "Neo Tokyo", st_paper: "Minimal paper", st_retro: "Retro Game Boy", optBall: "Poké Ball", optBallD: "Adds a choice of the Ball each shiny was caught in.",
       ballL: "Poké Ball", ballNone: "— None —", otL: "Original trainer", fFemale: "Female", fMale: "Male", fCosm: "Cosmetic form",
       bulkT: "Bulk marking", bulkN: "Applies to the {n} Pokémon currently shown (per your filters).", bulkAsk: "Apply to {n} shown Pokémon?",
       bShiny: "Mark shiny owned", bUnshiny: "Remove shiny", bCap: "Mark caught", bUncap: "Remove caught", bEx: "Exclude", bUnex: "Include again",
@@ -1123,7 +1126,7 @@ select#lang {
     var set = function (id, k) { var el = $(id); if (el) el.textContent = t(k); };
     set("b-settings", "setBtn"); set("t-set-title", "setTitle"); set("t-set-help", "setHelp"); set("t-csv", "csvHelp");
     set("t-o-gender", "optGender"); set("d-o-gender", "optGenderD"); set("t-o-cosm", "optCosm"); set("d-o-cosm", "optCosmD");
-    set("t-o-ot", "optOt"); set("d-o-ot", "optOtD"); set("t-o-ball", "optBall"); set("d-o-ball", "optBallD"); set("t-o-size", "optSize"); set("t-o-style", "optStyle"); set("t-o-sprite", "optSprite"); set("b-menu-close", "close");
+    set("t-o-ot", "optOt"); set("d-o-ot", "optOtD"); set("t-o-ball", "optBall"); set("d-o-ball", "optBallD"); set("t-o-size", "optSize"); set("t-o-style", "optStyle"); set("t-o-sprite", "optSprite"); set("kofi", "kofi"); set("b-menu-close", "close");
     var sq = $("o-sprite"); if (sq) sq.innerHTML = ["2d", "3d"].map(function (k) { return '<option value="' + k + '">' + esc(t("sp_" + k)) + "</option>"; }).join("");
     var ss = $("o-style"); if (ss) ss.innerHTML = STYLES.map(function (k) { return '<option value="' + k + '">' + esc(t("st_" + k)) + "</option>"; }).join("");
     set("t-bulk", "bulkT"); set("b-export-csv", "expCsv");
