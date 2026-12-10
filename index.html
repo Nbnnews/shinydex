@@ -293,6 +293,9 @@ select#lang {
 .pl { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-size: 13px; font-weight: 600; }
 .pl b { font-family: var(--font-mono); font-size: 18px; font-variant-numeric: tabular-nums; }
 .dexbar > i { background: var(--accent); }
+.sectog { background: none; border: 0; padding: 2px 0; color: var(--fg-dim); font: inherit; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; justify-self: start; }
+.sectog::after { content: "\25BE"; }
+.sectog[aria-expanded="false"]::after { content: "\25B8"; }
 .gens { display: grid; gap: 6px; }
 .gens h2 { margin: 0; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); font-weight: 600; }
 .gcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -447,11 +450,12 @@ select#lang {
 
 
   <section class="gens" aria-labelledby="l-gens">
-    <h2 id="l-gens"></h2>
+    <h2><button type="button" class="sectog" id="b-gens" aria-expanded="true"><span id="l-gens"></span></button></h2>
     <div class="gcards" id="gens"></div>
   </section>
 
-  <section class="filters">
+  <button type="button" class="sectog" id="b-filt" aria-expanded="true"></button>
+  <section class="filters" id="filters">
     <div class="frow"><div class="flabel" id="l-gen"></div><div class="chips" id="f-gen" role="group" aria-labelledby="l-gen"></div></div>
     <div class="frow"><div class="flabel" id="l-cat"></div><div class="chips" id="f-cat" role="group" aria-labelledby="l-cat"></div></div>
     <div class="frow"><div class="flabel" id="l-form"></div><div class="fcol"><div class="chips" id="f-form" role="group" aria-labelledby="l-form"></div>
@@ -563,9 +567,9 @@ select#lang {
   var SET_KEY = "pokedex-shiny.settings.v1", DET_KEY = "pokedex-shiny.details.v1", BALLN_KEY = "pokedex-shiny.ballnames.v1";
   var COSM_BASE = 1000000, FEMALE_BASE = 2000000;
   var ITEM = SPR.replace("/pokemon/", "/items/");
-  var SETKEYS = ["gender", "cosm", "ot", "ball"];
+  var SETKEYS = ["gender", "cosm", "ot", "ball", "hgens", "hfilt"];
   var STYLES = ["classic", "dex", "tokyo", "paper", "retro", "g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8", "g9"];
-  var settings = { gender: 0, cosm: 0, ot: 0, ball: 0, size: 84, style: "classic", sprite: "2d" };
+  var settings = { gender: 0, cosm: 0, ot: 0, ball: 0, hgens: 0, hfilt: 0, size: 84, style: "classic", sprite: "2d" };
   function applyStyle() { var r = document.documentElement; if (!r) return; if (settings.style === "classic") { if (r.removeAttribute) r.removeAttribute("data-style"); } else if (r.setAttribute) r.setAttribute("data-style", settings.style); }
   function clampSize(v) { v = Math.round(Number(v)); return v >= 56 && v <= 144 ? v : 84; }
   function applySize() { var st = document.documentElement.style; if (st && st.setProperty) st.setProperty("--art", settings.size + "px"); }
@@ -598,7 +602,7 @@ select#lang {
     if (st && st.size) settings.size = clampSize(st.size);
     if (st && STYLES.indexOf(st.style) >= 0) settings.style = st.style;
     if (st && (st.sprite === "2d" || st.sprite === "3d")) settings.sprite = st.sprite;
-    applySize(); applyStyle();
+    applySize(); applyStyle(); applyFold();
     details = cleanDetails(lsGet(DET_KEY));
   })();
   function saveSettings() { lsSet(SET_KEY, settings); markDirty(); }
@@ -634,7 +638,7 @@ select#lang {
       optGender: "Différences de genre", optGenderD: "Ajoute les formes femelles visibles (Pikachu, Hippopotas…). Le mâle reste l'entrée de base.",
       optCosm: "Formes alternatives cosmétiques", optCosmD: "Flabébé (rouge, jaune, bleu…), Zarbi, Prismillon, Couafarel, Théffroi (authentique)… Pas les formes régionales (Alola, Galar…), déjà incluses.",
       optOt: "Dresseur d'origine", optOtD: "Ajoute un champ « dresseur d'origine » sur chaque shiny obtenu.",
-      optSize: "Taille des tuiles", optStyle: "Style de l'interface", optSprite: "Sprites des Pokémon", st_g1: "Gén. I · Kanto (Rouge/Bleu)", st_g2: "Gén. II · Johto (Or/Argent)", st_g3: "Gén. III · Hoenn (Rubis/Saphir)", st_g4: "Gén. IV · Sinnoh (Diamant/Perle)", st_g5: "Gén. V · Unys (Noir/Blanc)", st_g6: "Gén. VI · Kalos (X/Y)", st_g7: "Gén. VII · Alola (Soleil/Lune)", st_g8: "Gén. VIII · Galar (Épée/Bouclier)", st_g9: "Gén. IX · Paldea (Écarlate/Violet)", legalBtn: "Mentions légales et confidentialité", syncGoogle: "Continuer avec Google", kofi: "☕ Soutenir sur Ko-fi", cf_antique: "Authentique", cf_artisan: "Onéreuse", cf_masterpiece: "Exceptionnelle", sp_2d: "2D (classique)", sp_3d: "3D (rendus HOME)", st_classic: "Classique (clair/sombre auto)", st_dex: "Pokédex rouge", st_tokyo: "Néo Tokyo", st_paper: "Papier minimal", st_retro: "Rétro Game Boy", optBall: "Poké Ball", optBallD: "Ajoute le choix de la Ball dans laquelle chaque shiny a été capturé.",
+      optSize: "Taille des tuiles", optStyle: "Style de l'interface", optSprite: "Sprites des Pokémon", filtersL: "Filtres", st_g1: "Gén. I · Kanto (Rouge/Bleu)", st_g2: "Gén. II · Johto (Or/Argent)", st_g3: "Gén. III · Hoenn (Rubis/Saphir)", st_g4: "Gén. IV · Sinnoh (Diamant/Perle)", st_g5: "Gén. V · Unys (Noir/Blanc)", st_g6: "Gén. VI · Kalos (X/Y)", st_g7: "Gén. VII · Alola (Soleil/Lune)", st_g8: "Gén. VIII · Galar (Épée/Bouclier)", st_g9: "Gén. IX · Paldea (Écarlate/Violet)", legalBtn: "Mentions légales et confidentialité", syncGoogle: "Continuer avec Google", kofi: "☕ Soutenir sur Ko-fi", cf_antique: "Authentique", cf_artisan: "Onéreuse", cf_masterpiece: "Exceptionnelle", sp_2d: "2D (classique)", sp_3d: "3D (rendus HOME)", st_classic: "Classique (clair/sombre auto)", st_dex: "Pokédex rouge", st_tokyo: "Néo Tokyo", st_paper: "Papier minimal", st_retro: "Rétro Game Boy", optBall: "Poké Ball", optBallD: "Ajoute le choix de la Ball dans laquelle chaque shiny a été capturé.",
       ballL: "Poké Ball", ballNone: "— Aucune —", otL: "Dresseur d'origine", fFemale: "Femelle", fMale: "Mâle", fCosm: "Forme cosmétique",
       bulkT: "Marquage par lot", bulkN: "S'applique aux {n} Pokémon actuellement affichés (selon tes filtres).", bulkAsk: "Appliquer à {n} Pokémon affichés ?",
       bShiny: "Marquer shiny obtenu", bUnshiny: "Retirer le shiny", bCap: "Marquer capturé", bUncap: "Retirer capturé", bEx: "Exclure", bUnex: "Réinclure",
@@ -644,7 +648,7 @@ select#lang {
       optGender: "Gender differences", optGenderD: "Adds the visible female forms (Pikachu, Hippopotas…). The male stays the base entry.",
       optCosm: "Cosmetic alternate forms", optCosmD: "Flabébé (red, yellow, blue…), Unown, Vivillon, Furfrou… Not regional forms (Alola, Galar…), already included.",
       optOt: "Original trainer", optOtD: "Adds an original trainer field on every shiny you own.",
-      optSize: "Tile size", optStyle: "Interface style", optSprite: "Pokémon sprites", st_g1: "Gen I · Kanto (Red/Blue)", st_g2: "Gen II · Johto (Gold/Silver)", st_g3: "Gen III · Hoenn (Ruby/Sapphire)", st_g4: "Gen IV · Sinnoh (Diamond/Pearl)", st_g5: "Gen V · Unova (Black/White)", st_g6: "Gen VI · Kalos (X/Y)", st_g7: "Gen VII · Alola (Sun/Moon)", st_g8: "Gen VIII · Galar (Sword/Shield)", st_g9: "Gen IX · Paldea (Scarlet/Violet)", legalBtn: "Legal notice and privacy", syncGoogle: "Continue with Google", kofi: "☕ Support on Ko-fi", cf_antique: "Antique", cf_artisan: "Artisan", cf_masterpiece: "Masterpiece", sp_2d: "2D (classic)", sp_3d: "3D (HOME renders)", st_classic: "Classic (auto light/dark)", st_dex: "Red Pokédex", st_tokyo: "Neo Tokyo", st_paper: "Minimal paper", st_retro: "Retro Game Boy", optBall: "Poké Ball", optBallD: "Adds a choice of the Ball each shiny was caught in.",
+      optSize: "Tile size", optStyle: "Interface style", optSprite: "Pokémon sprites", filtersL: "Filters", st_g1: "Gen I · Kanto (Red/Blue)", st_g2: "Gen II · Johto (Gold/Silver)", st_g3: "Gen III · Hoenn (Ruby/Sapphire)", st_g4: "Gen IV · Sinnoh (Diamond/Pearl)", st_g5: "Gen V · Unova (Black/White)", st_g6: "Gen VI · Kalos (X/Y)", st_g7: "Gen VII · Alola (Sun/Moon)", st_g8: "Gen VIII · Galar (Sword/Shield)", st_g9: "Gen IX · Paldea (Scarlet/Violet)", legalBtn: "Legal notice and privacy", syncGoogle: "Continue with Google", kofi: "☕ Support on Ko-fi", cf_antique: "Antique", cf_artisan: "Artisan", cf_masterpiece: "Masterpiece", sp_2d: "2D (classic)", sp_3d: "3D (HOME renders)", st_classic: "Classic (auto light/dark)", st_dex: "Red Pokédex", st_tokyo: "Neo Tokyo", st_paper: "Minimal paper", st_retro: "Retro Game Boy", optBall: "Poké Ball", optBallD: "Adds a choice of the Ball each shiny was caught in.",
       ballL: "Poké Ball", ballNone: "— None —", otL: "Original trainer", fFemale: "Female", fMale: "Male", fCosm: "Cosmetic form",
       bulkT: "Bulk marking", bulkN: "Applies to the {n} Pokémon currently shown (per your filters).", bulkAsk: "Apply to {n} shown Pokémon?",
       bShiny: "Mark shiny owned", bUnshiny: "Remove shiny", bCap: "Mark caught", bUncap: "Remove caught", bEx: "Exclude", bUnex: "Include again",
@@ -1108,6 +1112,8 @@ select#lang {
     }
     if (e.target.closest && e.target.closest("#b-menu, #b-menu-close")) { var mo = $("menu"); setMenu(mo ? mo.hidden : false); return; }
     if (e.target.id === "menubd") { setMenu(false); return; }
+    if (e.target.closest && e.target.closest("#b-gens")) { settings.hgens = settings.hgens ? 0 : 1; saveSettings(); applyFold(); return; }
+    if (e.target.closest && e.target.closest("#b-filt")) { settings.hfilt = settings.hfilt ? 0 : 1; saveSettings(); applyFold(); return; }
     if (e.target.closest && e.target.closest("#b-legal")) { setLegal(true); return; }
     if (e.target.id === "legalbd" || (e.target.closest && e.target.closest("#b-legal-close"))) { setLegal(false); return; }
     if (e.target.id === "backdrop") { selected = null; render(); renderDetail(); return; }
@@ -1198,7 +1204,7 @@ select#lang {
     var set = function (id, k) { var el = $(id); if (el) el.textContent = t(k); };
     set("b-settings", "setBtn"); set("t-set-title", "setTitle"); set("t-set-help", "setHelp"); set("t-csv", "csvHelp");
     set("t-o-gender", "optGender"); set("d-o-gender", "optGenderD"); set("t-o-cosm", "optCosm"); set("d-o-cosm", "optCosmD");
-    set("t-o-ot", "optOt"); set("d-o-ot", "optOtD"); set("t-o-ball", "optBall"); set("d-o-ball", "optBallD"); set("t-o-size", "optSize"); set("t-o-style", "optStyle"); set("t-o-sprite", "optSprite"); set("kofi", "kofi"); set("b-legal", "legalBtn"); set("b-legal-close", "close"); set("b-menu-close", "close");
+    set("t-o-ot", "optOt"); set("d-o-ot", "optOtD"); set("t-o-ball", "optBall"); set("d-o-ball", "optBallD"); set("t-o-size", "optSize"); set("t-o-style", "optStyle"); set("t-o-sprite", "optSprite"); set("kofi", "kofi"); set("b-legal", "legalBtn"); set("b-filt", "filtersL"); set("b-legal-close", "close"); set("b-menu-close", "close");
     var sq = $("o-sprite"); if (sq) sq.innerHTML = ["2d", "3d"].map(function (k) { return '<option value="' + k + '">' + esc(t("sp_" + k)) + "</option>"; }).join("");
     var ss = $("o-style"); if (ss) ss.innerHTML = STYLES.map(function (k) { return '<option value="' + k + '">' + esc(t("st_" + k)) + "</option>"; }).join("");
     set("t-bulk", "bulkT"); set("b-export-csv", "expCsv");
@@ -1211,7 +1217,14 @@ select#lang {
     var vs = $("v-size"); if (vs) vs.textContent = settings.size;
     var so = $("o-style"); if (so) so.value = settings.style;
     var sp3 = $("o-sprite"); if (sp3) sp3.value = settings.sprite;
-    applySize(); applyStyle();
+    applySize(); applyStyle(); applyFold();
+  }
+  function applyFold() {
+    var g = $("gens"), fl = $("filters"), bg = $("b-gens"), bf = $("b-filt");
+    if (g) g.hidden = !!settings.hgens;
+    if (fl) fl.hidden = !!settings.hfilt;
+    if (bg) bg.setAttribute("aria-expanded", String(!settings.hgens));
+    if (bf) bf.setAttribute("aria-expanded", String(!settings.hfilt));
   }
   function applyExtra(x, replace) {
     if (!x || typeof x !== "object") return;
