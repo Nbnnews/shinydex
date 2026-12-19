@@ -391,6 +391,28 @@ select#lang {
 .opt small { color: var(--fg-dim); font-size: 12.5px; margin-left: 24px; }
 .brow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .brow button { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 12px; font-weight: 600; font-size: 13px; }
+.hunts { display: grid; gap: 8px; }
+.hunts h2 { margin: 0; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); font-weight: 600; }
+.hcards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.hcard { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px; display: grid; gap: 8px; }
+.hopen { display: flex; align-items: center; gap: 8px; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; padding: 0; cursor: pointer; min-width: 0; }
+.hopen img { image-rendering: pixelated; flex: none; object-fit: contain; }
+.hopen span { display: grid; min-width: 0; }
+.hopen small { color: var(--fg-dim); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hctr { display: flex; gap: 6px; align-items: stretch; }
+.hn-in { flex: 1; min-width: 0; text-align: center; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 8px; padding: 8px; font: inherit; font-family: var(--font-mono); font-size: 16px; font-variant-numeric: tabular-nums; }
+.hb { border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); border-radius: 8px; padding: 8px 12px; font: inherit; font-weight: 600; cursor: pointer; min-height: 40px; }
+.hb.pri { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.hbtns { display: flex; gap: 6px; flex-wrap: wrap; } .hbtns .hb { flex: 1; }
+.hline { margin: 0; display: grid; gap: 2px; font-size: 12.5px; color: var(--fg-dim); } .hline b { color: var(--fg); font-variant-numeric: tabular-nums; }
+.hsec { display: grid; gap: 10px; }
+.hsec:empty { display: none; }
+.hh { margin: 6px 0 0; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-dim); }
+.hbox { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface-2); display: grid; gap: 4px; }
+.hmini { margin: 0; font-size: 12px; color: var(--fg-dim); }
+.hdone { margin: 0; font-size: 14px; }
+.dfield.chk { display: flex; align-items: center; gap: 8px; }
+.dfield.chk input { width: 18px; height: 18px; padding: 0; }
 .dfield { display: grid; gap: 4px; font-size: 13px; color: var(--fg-dim); }
 .dfield select, .dfield input { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 12px; color: var(--fg); font: inherit; }
 .art img.ballb { inset: -17%; width: 134%; height: 134%; opacity: .4; image-rendering: pixelated; clip-path: circle(calc(var(--art, 84px) / 2) at 50% 50%); }
@@ -481,6 +503,8 @@ select#lang {
   </div>
   <div class="err" id="err" hidden><span id="err-text"></span><button type="button" id="retry"></button></div>
 
+
+  <section class="hunts" id="hunts" hidden></section>
 
   <section class="gens" aria-labelledby="l-gens">
     <h2><button type="button" class="sectog" id="b-gens" aria-expanded="true"><span id="l-gens"></span></button></h2>
@@ -619,10 +643,255 @@ select#lang {
       var v = d[k], id = Number(k);
       if (!(id > 0) || !v || typeof v !== "object") return;
       var b = BALLS.indexOf(v.b) >= 0 ? v.b : "", n = typeof v.o === "string" ? v.o.slice(0, 40) : "";
-      if (b || n) o[id] = { b: b, o: n };
+      var hn = Number.isInteger(v.hn) && v.hn >= 0 && v.hn <= 99999999 ? v.hn : -1, hm = typeof v.hm === "string" && /^[a-z0-9]{2,6}\/[a-z0-9]{2,10}$/.test(v.hm) ? v.hm : "";
+      if (b || n || hn >= 0) { o[id] = { b: b, o: n }; if (hn >= 0) { o[id].hn = hn; if (hm) o[id].hm = hm; } }
     });
     return o;
   }
+  // ---------- Chasse au shiny : méthodes, probabilités, compteurs ----------
+  var HUNT_KEY = "pokedex-shiny.hunts.v1", HPREF_KEY = "pokedex-shiny.huntpref.v1";
+  var hunts = {}, hdraft = null;
+  function H(fr, en) { return lang === "fr" ? fr : en; }
+  function HL(a) { return lang === "fr" ? a[0] : a[1]; }
+  function mk(id, fr, en, r, ch, ex) { var m = { id: id, l: [fr, en], r: r, ch: ch, sel: [] }; if (ex) Object.keys(ex).forEach(function (k) { m[k] = ex[k]; }); return m; }
+  function sel(k, fr, en, opts) { return { k: k, l: [fr, en], o: opts }; }
+  function mBase(ch) { return mk("base", "Rencontre sauvage / classique", "Wild / standard encounter", 1, ch); }
+  function mMas(r) { return mk("masuda", "Méthode Masuda (œufs, parents de langues différentes)", "Masuda method (eggs, parents of different languages)", r, true); }
+  function mCust() { return mk("custom", "Autre méthode (probabilité 1/x à saisir)", "Other method (enter your own 1/x)", 1, false, { cust: true }); }
+  var RADAR4 = [8, 9, 9, 9, 9, 10, 10, 10, 10, 11, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 17, 18, 19, 20, 21, 22, 24, 26, 28, 30, 33, 37, 41, 47, 55, 66, 82, 110, 164, 328];
+  var RADAR8 = [4096, 3855, 3640, 3449, 3277, 3121, 2979, 2849, 2731, 2621, 2521, 2427, 2341, 2259, 2185, 2114, 2048, 1986, 1927, 1872, 1820, 1771, 1724, 1680, 1638, 1598, 1560, 1524, 1489, 1456, 1310, 1285, 1260, 1236, 1213, 1192, 993, 799, 400, 200, 99];
+  function mRadar4() { return mk("radar", "Poké Radar (série)", "Poké Radar (chain)", 1, false, { tab: RADAR4, tdiv: 65536, kmax: 40, kl: ["Longueur de la série (0 à 40)", "Chain length (0 to 40)"] }); }
+  function mRadar8() { return mk("radar", "Poké Radar (série)", "Poké Radar (chain)", 1, false, { tab: RADAR8, tdiv: 0, kmax: 40, kl: ["Longueur de la série (0 à 40)", "Chain length (0 to 40)"] }); }
+  function tier(a) { a = a || [0, 4, 8, 12]; return sel("tier", "Palier de la série", "Chain tier", [[a[0], ["0 à 10", "0 to 10"]], [a[1], ["11 à 20", "11 to 20"]], [a[2], ["21 à 30", "21 to 30"]], [a[3], ["31 et plus", "31 or more"]]]); }
+  var SPARK = function (n) { var o = [[0, ["Aucun", "None"]]]; for (var i = 1; i <= n; i++) o.push([i, ["Niveau " + i, "Level " + i]]); return sel("spark", "Pouvoir Étincelant", "Sparkling Power", o); };
+  var HG = [
+    { id: "gsc", g: 2, N: 8192, cb: 0, l: ["Or / Argent / Cristal", "Gold / Silver / Crystal"], m: [mBase(false), mk("breed", "Œuf avec un parent shiny (sexe opposé)", "Egg with a shiny parent (opposite gender)", 1, false, { pf: function () { return 1 / 64; } }), mCust()] },
+    { id: "rse", g: 3, N: 8192, cb: 0, l: ["Rubis / Saphir / Émeraude", "Ruby / Sapphire / Emerald"], m: [mBase(false), mCust()] },
+    { id: "frlg", g: 3, N: 8192, cb: 0, l: ["Rouge Feu / Vert Feuille", "FireRed / LeafGreen"], m: [mBase(false), mCust()] },
+    { id: "dppt", g: 4, N: 8192, cb: 0, l: ["Diamant / Perle / Platine", "Diamond / Pearl / Platinum"], m: [mBase(false), mMas(5), mRadar4(), mCust()] },
+    { id: "hgss", g: 4, N: 8192, cb: 0, l: ["HeartGold / SoulSilver", "HeartGold / SoulSilver"], m: [mBase(false), mMas(5), mCust()] },
+    { id: "bw", g: 5, N: 8192, cb: 0, l: ["Noir / Blanc", "Black / White"], m: [mBase(false), mMas(6), mCust()] },
+    { id: "b2w2", g: 5, N: 8192, cb: 2, l: ["Noir 2 / Blanc 2", "Black 2 / White 2"], m: [mBase(true), mMas(6), mCust()] },
+    { id: "xy", g: 6, N: 4096, cb: 2, l: ["X / Y", "X / Y"], m: [mBase(true), mMas(6), mk("safari", "Safari Amis", "Friend Safari", 5, true), mk("fish", "Pêche enchaînée (20 prises d'affilée ou plus)", "Chain fishing (20+ in a row)", 1, false, { kmax: 99, kl: ["Prises d'affilée", "Catches in a row"], rf: function (h) { return h.k >= 20 ? 41 : 1; } }), mCust()] },
+    { id: "oras", g: 6, N: 4096, cb: 2, l: ["Rubis Oméga / Saphir Alpha", "Omega Ruby / Alpha Sapphire"], m: [mBase(true), mMas(6), mk("safari", "Safari Amis", "Friend Safari", 5, true), mk("fish", "Pêche enchaînée (20 prises d'affilée ou plus)", "Chain fishing (20+ in a row)", 1, false, { kmax: 99, kl: ["Prises d'affilée", "Catches in a row"], rf: function (h) { return h.k >= 20 ? 41 : 1; } }), mCust()] },
+    { id: "sm", g: 7, N: 4096, cb: 2, l: ["Soleil / Lune", "Sun / Moon"], m: [mBase(true), mMas(6), mk("sos", "Appels à l'aide (chaîne SOS)", "SOS chain", 1, true, { sel: [tier()] }), mCust()] },
+    { id: "usum", g: 7, N: 4096, cb: 2, l: ["Ultra-Soleil / Ultra-Lune", "Ultra Sun / Ultra Moon"], m: [mBase(true), mMas(6), mk("sos", "Appels à l'aide (chaîne SOS)", "SOS chain", 1, true, { sel: [tier()] }), mCust()] },
+    { id: "lgpe", g: 7, N: 4096, cb: 2, l: ["Let's Go Pikachu / Évoli", "Let's Go Pikachu / Eevee"], m: [mk("combo", "Combo de captures", "Catch combo", 1, true, { sel: [tier([0, 3, 7, 11]), sel("lure", "Leurre actif", "Lure active", [[0, ["Non", "No"]], [1, ["Oui", "Yes"]]])] }), mCust()] },
+    { id: "swsh", g: 8, N: 4096, cb: 2, l: ["Épée / Bouclier", "Sword / Shield"], m: [mBase(true), mMas(6), mk("dyna", "Aventures Dynamax", "Dynamax Adventures", 1, true, { pf: function (h) { return h.c ? 1 / 100 : 1 / 300; } }), mCust()] },
+    { id: "bdsp", g: 8, N: 4096, cb: 2, l: ["Diamant Étincelant / Perle Scintillante", "Brilliant Diamond / Shining Pearl"], m: [mBase(false), mMas(6), mRadar8(), mCust()] },
+    { id: "pla", g: 8, N: 4096, cb: 3, l: ["Légendes Pokémon : Arceus", "Pokémon Legends: Arceus"], m: [mk("wild", "Rencontre sauvage", "Wild encounter", 1, true, { sel: [
+      sel("res", "Recherches", "Research", [[0, ["Aucune", "None"]], [1, ["Niveau 10", "Level 10"]], [3, ["Recherches parfaites", "Perfect research"]]]),
+      sel("out", "Apparitions", "Outbreaks", [[0, ["Aucune", "None"]], [25, ["Apparition massive", "Mass outbreak"]], [12, ["Apparition massive-massive", "Massive mass outbreak"]]])] }), mCust()] },
+    { id: "sv", g: 9, N: 4096, cb: 2, l: ["Écarlate / Violet", "Scarlet / Violet"], m: [mk("wild", "Rencontre sauvage", "Wild encounter", 1, true, { sel: [SPARK(3),
+      sel("out", "Apparition massive", "Mass outbreak", [[0, ["Moins de 30 vaincus ou aucune", "Under 30 defeated or none"]], [1, ["30 à 59 vaincus", "30 to 59 defeated"]], [2, ["60 vaincus ou plus", "60 or more defeated"]]])] }), mMas(6), mk("tera", "Raids Téra", "Tera Raids", 1, true), mCust()] },
+    { id: "za", g: 9, N: 4096, cb: 3, l: ["Légendes Pokémon : Z-A", "Pokémon Legends: Z-A"], m: [mk("wild", "Rencontre sauvage", "Wild encounter", 1, true, { sel: [SPARK(3)] }), mk("fossil", "Fossiles ressuscités", "Revived fossils", 1, false), mCust()] }
+  ];
+  function hgame(id) { for (var i = 0; i < HG.length; i++) if (HG[i].id === id) return HG[i]; return null; }
+  function hmeth(G, id) { if (!G) return null; for (var i = 0; i < G.m.length; i++) if (G.m[i].id === id) return G.m[i]; return null; }
+  function huntRolls(h, G, m) {
+    var r = m.rf ? m.rf(h) : m.r;
+    m.sel.forEach(function (s) { r += (h.o && h.o[s.k]) || 0; });
+    if (h.c && G.cb && m.ch) r += G.cb;
+    return r;
+  }
+  // Probabilité de shiny pour une rencontre
+  function huntP(h) {
+    var G = hgame(h.g), m = hmeth(G, h.m), p;
+    if (!m) return 0;
+    if (m.cust) p = 1 / Math.max(2, h.x || 4096);
+    else if (m.pf) p = m.pf(h);
+    else if (m.tab) { var v = m.tab[Math.min(Math.max(0, h.k || 0), m.tab.length - 1)]; p = m.tdiv ? v / m.tdiv : 1 / v; }
+    else p = 1 - Math.pow(1 - 1 / G.N, huntRolls(h, G, m));
+    return Math.min(p, 0.999999);
+  }
+  function huntW(h) { return -Math.log1p(-huntP(h)); }
+  function huntCum(h) { return 1 - Math.exp(-(h.s || 0)); }
+  function huntNeed(p, q) { return p >= 0.999999 ? 1 : Math.ceil(Math.log(1 - q) / Math.log(1 - p)); }
+  function nf(v, d) { try { return v.toLocaleString(lang === "ja-Hrkt" ? "ja" : lang, { maximumFractionDigits: d, minimumFractionDigits: 0 }); } catch (e) { return v.toFixed(d); } }
+  function hpct(p) { var v = p * 100; return nf(v, v >= 10 ? 1 : v >= 1 ? 2 : 3) + " %"; }
+  function huntStats(h) {
+    var p = huntP(h), c = huntCum(h);
+    return {
+      odd: "1/" + nf(1 / p, 0) + " (" + hpct(p) + ")",
+      cum: c > 0.9999 ? "> 99,99 %".replace(",", lang === "fr" ? "," : ".") : nf(c * 100, 1) + " %",
+      need: [0.5, 0.9, 0.99].map(function (q) { return nf(q * 100, 0) + " % : " + nf(huntNeed(p, q), 0); }).join(" · ")
+    };
+  }
+  function cleanHunts(d) {
+    var o = {}, n = 0;
+    if (!d || typeof d !== "object") return o;
+    Object.keys(d).forEach(function (k) {
+      var v = d[k], id = Number(k);
+      if (n >= 200 || !(id > 0) || id >= 1e8 || !v || typeof v !== "object") return;
+      var G = hgame(v.g), m = hmeth(G, v.m);
+      if (!m) return;
+      var h = { g: G.id, m: m.id, o: {}, c: v.c ? 1 : 0, k: 0, x: 4096, n: 0, s: 0, t: 0 };
+      m.sel.forEach(function (s) {
+        var val = v.o && Number(v.o[s.k]);
+        h.o[s.k] = s.o.some(function (op) { return op[0] === val; }) ? val : s.o[0][0];
+      });
+      if (m.kmax) h.k = Math.min(m.kmax, Math.max(0, Math.floor(Number(v.k)) || 0));
+      if (m.cust) h.x = Math.min(1e7, Math.max(2, Math.floor(Number(v.x)) || 4096));
+      h.n = Math.min(99999999, Math.max(0, Math.floor(Number(v.n)) || 0));
+      var s = Number(v.s); h.s = isFinite(s) ? Math.min(1e7, Math.max(0, s)) : 0;
+      var t = Number(v.t); h.t = isFinite(t) && t > 0 ? t : 0;
+      o[id] = h; n++;
+    });
+    return o;
+  }
+  function saveHunts() { lsSet(HUNT_KEY, hunts); markDirty(); }
+  function mergeHunts(rem, replace) {
+    var r = cleanHunts(rem);
+    if (replace) { hunts = r; return; }
+    Object.keys(r).forEach(function (k) { if (!hunts[k] || r[k].n > hunts[k].n) hunts[k] = r[k]; });
+  }
+  function huntPref() { var p = lsGet(HPREF_KEY); return { g: p && hgame(p.g) ? p.g : "sv", c: p && p.c ? 1 : 0 }; }
+  function newDraft(id) {
+    var pr = huntPref(), G = hgame(pr.g);
+    return fixDraft({ id: id, g: G.id, m: G.m[0].id, o: {}, c: pr.c, k: 0, x: 4096, n: 0, s: 0, t: 0 });
+  }
+  function fixDraft(h) {
+    var G = hgame(h.g), m = hmeth(G, h.m);
+    if (!m) { m = G.m[0]; h.m = m.id; }
+    m.sel.forEach(function (s) { if (!s.o.some(function (op) { return op[0] === (h.o || {})[s.k]; })) { h.o = h.o || {}; h.o[s.k] = s.o[0][0]; } });
+    return h;
+  }
+  function methodLabel(gid, mid) {
+    var G = hgame(gid), m = hmeth(G, mid);
+    return G && m ? HL(G.l) + " – " + HL(m.l) : "";
+  }
+  function huntFill(root, h) {
+    var s = huntStats(h), q;
+    if ((q = root.querySelector(".hodd"))) q.textContent = s.odd;
+    if ((q = root.querySelector(".hcum"))) q.textContent = s.cum;
+    if ((q = root.querySelector(".hneed"))) q.textContent = s.need;
+    if ((q = root.querySelector(".hn-in")) && document.activeElement !== q) q.value = h.n;
+  }
+  function huntUpdate(id) {
+    var h = hunts[id]; if (!h) return;
+    var roots = document.querySelectorAll('[data-hid="' + id + '"]');
+    for (var i = 0; i < roots.length; i++) huntFill(roots[i], h);
+  }
+  function hbump(id, d) {
+    var h = hunts[id]; if (!h) return;
+    var nn = Math.max(0, Math.min(99999999, h.n + d)); d = nn - h.n;
+    h.s = Math.max(0, h.s + d * huntW(h)); h.n = nn;
+    saveHunts(); huntUpdate(id);
+  }
+  function counterHTML(id) {
+    return '<div class="hctr"><button type="button" class="hb" data-hact="minus" aria-label="-1">−1</button>' +
+      '<input class="hn-in" type="number" inputmode="numeric" min="0" max="99999999" step="1" value="' + hunts[id].n + '" aria-label="' + esc(H("Rencontres", "Encounters")) + '" data-hid-in="' + id + '">' +
+      '<button type="button" class="hb pri" data-hact="plus" aria-label="+1">+1</button>' +
+      '<button type="button" class="hb" data-hact="plus10" aria-label="+10">+10</button></div>';
+  }
+  var huntSig = "";
+  function renderHunts(force) {
+    var el = $("hunts"); if (!el) return;
+    var ids = Object.keys(hunts), sig = lang + "|" + ids.map(function (k) { return k + ":" + (entry(Number(k)) ? 1 : 0) + hunts[k].g + hunts[k].m; }).join(",");
+    if (!force && sig === huntSig) return;
+    huntSig = sig;
+    if (!ids.length) { el.hidden = true; el.innerHTML = ""; return; }
+    el.hidden = false;
+    var cards = ids.sort(function (a, b) { return (hunts[b].t || 0) - (hunts[a].t || 0); }).map(function (k) {
+      var id = Number(k), p = entry(id), h = hunts[k];
+      return '<li class="hcard" data-hid="' + id + '">' +
+        '<button type="button" class="hopen" data-hact="open"><img src="' + (p ? spr2(p, true) : "") + '" alt="" width="48" height="48"><span><b>' + esc(p ? nameOf(p) : "#" + id) + '</b><small>' + esc(methodLabel(h.g, h.m)) + "</small></span></button>" +
+        counterHTML(id) +
+        '<p class="hline"><span>' + esc(H("Par rencontre", "Per encounter")) + ' : <b class="hodd"></b></span><span>' + esc(H("Chance cumulée", "Cumulative chance")) + ' : <b class="hcum"></b></span></p>' +
+        '<div class="hbtns"><button type="button" class="hb pri" data-hact="found">' + esc(H("Trouvé !", "Found it!")) + '</button><button type="button" class="hb" data-hact="stop">' + esc(H("Arrêter", "Stop")) + "</button></div></li>";
+    }).join("");
+    el.innerHTML = '<h2 id="hunts-h">' + esc(H("Chasses en cours", "Hunts in progress")) + " (" + ids.length + ')</h2><ul class="hcards" aria-labelledby="hunts-h">' + cards + "</ul>";
+    ids.forEach(function (k) { var r = el.querySelector('[data-hid="' + k + '"]'); if (r) huntFill(r, hunts[k]); });
+  }
+  function huntSelect(idAttr, label, opts, cur, extra) {
+    return '<label class="dfield"><span>' + esc(label) + "</span><select " + idAttr + (extra || "") + ">" +
+      opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(cur) ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select></label>";
+  }
+  function renderHuntSec() {
+    var el = $("hsec"); if (!el) return;
+    var id = selected, p = id && entry(id);
+    if (!p || excluded.has(id)) { el.innerHTML = ""; el.removeAttribute("data-hid"); return; }
+    var d = details[id];
+    if (caught.has(id)) {
+      el.removeAttribute("data-hid");
+      el.innerHTML = d && d.hn !== undefined ? '<h3 class="hh">' + esc(H("Chasse", "Hunt")) + '</h3><p class="hdone">' + esc(H("Trouvé en ", "Found after ")) + "<b>" + esc(nf(d.hn, 0)) + "</b> " + esc(H("rencontres", "encounters")) + (methodLabel(d.hm && d.hm.split("/")[0], d.hm && d.hm.split("/")[1]) ? " · " + esc(methodLabel(d.hm.split("/")[0], d.hm.split("/")[1])) : "") + "</p>" : "";
+      return;
+    }
+    var act = !!hunts[id];
+    var h = act ? hunts[id] : (hdraft && hdraft.id === id ? hdraft : (hdraft = newDraft(id)));
+    var G = hgame(h.g), m = hmeth(G, h.m);
+    var html = '<h3 class="hh">' + esc(H("Chasse au shiny", "Shiny hunt")) + "</h3>";
+    html += huntSelect('id="h-g"', H("Jeu", "Game"), HG.map(function (g) { return [g.id, HL(g.l)]; }), h.g);
+    html += huntSelect('id="h-m"', H("Méthode", "Method"), G.m.map(function (x) { return [x.id, HL(x.l)]; }), h.m);
+    m.sel.forEach(function (s) { html += huntSelect('class="hsel"', HL(s.l), s.o.map(function (op) { return [op[0], HL(op[1])]; }), h.o[s.k], ' data-k="' + s.k + '"'); });
+    if (m.kmax) html += '<label class="dfield"><span>' + esc(HL(m.kl)) + '</span><input id="h-k" type="number" min="0" max="' + m.kmax + '" step="1" value="' + h.k + '"></label>';
+    if (m.cust) html += '<label class="dfield"><span>' + esc(H("Probabilité : 1 chance sur…", "Odds: 1 in…")) + '</span><input id="h-x" type="number" min="2" max="10000000" step="1" value="' + h.x + '"></label>';
+    if (G.cb && m.ch) html += '<label class="dfield chk"><input id="h-c" type="checkbox"' + (h.c ? " checked" : "") + "><span>" + esc(H("Charme Chroma", "Shiny Charm")) + "</span></label>";
+    var s = huntStats(h);
+    html += '<div class="hbox" aria-live="polite"><p class="hline"><span>' + esc(H("Par rencontre", "Per encounter")) + ' : <b class="hodd">' + esc(s.odd) + "</b></span>" +
+      (act ? "<span>" + esc(H("Chance cumulée", "Cumulative chance")) + ' : <b class="hcum">' + esc(s.cum) + "</b></span>" : "") + "</p>" +
+      '<p class="hmini">' + esc(H("Rencontres nécessaires pour ", "Encounters needed for ")) + '<span class="hneed">' + esc(s.need) + "</span></p></div>";
+    if (act) {
+      el.setAttribute("data-hid", id);
+      html += counterHTML(id) + '<div class="hbtns"><button type="button" class="hb pri" data-hact="found">' + esc(H("Trouvé !", "Found it!")) + '</button><button type="button" class="hb" data-hact="stop">' + esc(H("Arrêter la chasse", "Stop the hunt")) + "</button></div>";
+    } else {
+      el.removeAttribute("data-hid");
+      html += '<button type="button" class="cta" data-hact="start">' + esc(H("Lancer la chasse", "Start the hunt")) + "</button>";
+    }
+    el.innerHTML = html;
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-hact]");
+    if (!b) return;
+    var root = b.closest("[data-hid]"), a = b.dataset.hact;
+    var id = root ? Number(root.dataset.hid) : selected;
+    if (a === "open") { selected = id; render(); renderDetail(); }
+    else if (a === "plus") hbump(id, 1);
+    else if (a === "plus10") hbump(id, 10);
+    else if (a === "minus") hbump(id, -1);
+    else if (a === "start" && selected && !hunts[selected]) {
+      var dr = hdraft && hdraft.id === selected ? hdraft : newDraft(selected);
+      hunts[selected] = cleanHunts((function () { var q = {}; q[selected] = { g: dr.g, m: dr.m, o: dr.o, c: dr.c, k: dr.k, x: dr.x, n: 0, s: 0, t: Date.now() }; return q; })())[selected];
+      hdraft = null; saveHunts(); renderHuntSec(); renderHunts(true);
+    } else if (a === "stop") {
+      if (!hunts[id] || !confirm(H("Arrêter cette chasse ? Le compteur sera perdu.", "Stop this hunt? The counter will be lost."))) return;
+      delete hunts[id]; saveHunts(); renderHunts(true); renderHuntSec();
+    } else if (a === "found") {
+      var h = hunts[id]; if (!h) return;
+      var dd = details[id] || { b: "", o: "" };
+      dd.hn = h.n; dd.hm = h.g + "/" + h.m; details[id] = dd;
+      caught.add(id); owned.add(id); delete hunts[id];
+      saveDetails(); saveCaught(); saveOwned(); saveHunts();
+      render(); renderHunts(true); renderDetail();
+    }
+  });
+  document.addEventListener("change", function (e) {
+    var t0 = e.target, id = t0 && t0.id;
+    if (!t0) return;
+    if (t0.classList && t0.classList.contains("hn-in")) {
+      var root = t0.closest("[data-hid]"), hid = root && Number(root.dataset.hid), hh = hunts[hid];
+      if (hh) { var v = Math.max(0, Math.min(99999999, Math.floor(Number(t0.value)) || 0)); hbump(hid, v - hh.n); t0.value = hunts[hid].n; }
+      return;
+    }
+    if (!selected || !(id === "h-g" || id === "h-m" || id === "h-k" || id === "h-x" || id === "h-c" || (t0.classList && t0.classList.contains("hsel")))) return;
+    var h = hunts[selected] || (hdraft && hdraft.id === selected ? hdraft : (hdraft = newDraft(selected)));
+    var G = hgame(h.g);
+    if (id === "h-g") { var G2 = hgame(t0.value); if (G2) { h.g = G2.id; h.m = G2.m[0].id; h.o = {}; h.k = 0; } }
+    else if (id === "h-m") { h.m = t0.value; h.o = {}; h.k = 0; }
+    else if (id === "h-k") h.k = Math.max(0, Math.min(99, Math.floor(Number(t0.value)) || 0));
+    else if (id === "h-x") h.x = Math.max(2, Math.min(1e7, Math.floor(Number(t0.value)) || 4096));
+    else if (id === "h-c") h.c = t0.checked ? 1 : 0;
+    else h.o[t0.dataset.k] = Number(t0.value);
+    fixDraft(h);
+    var m = hmeth(hgame(h.g), h.m);
+    if (m && m.kmax) h.k = Math.min(h.k, m.kmax);
+    if (id === "h-g" || id === "h-c") lsSet(HPREF_KEY, { g: h.g, c: h.c });
+    if (hunts[selected]) { var cl = cleanHunts((function () { var q = {}; q[selected] = h; return q; })())[selected]; if (cl) { cl.n = h.n; cl.s = h.s; cl.t = h.t; hunts[selected] = cl; } saveHunts(); renderHunts(true); }
+    renderHuntSec();
+  });
+  hunts = cleanHunts(lsGet(HUNT_KEY));
+  var renderBase = render;
+  render = function () { renderBase.apply(this, arguments); renderHunts(false); };
   (function () {
     var st = lsGet(SET_KEY);
     if (st && typeof st === "object") SETKEYS.forEach(function (k) { settings[k] = st[k] ? 1 : 0; });
@@ -1111,7 +1380,8 @@ select#lang {
       (x ? "" : '<button type="button" class="cta' + (dn ? " on" : "") + '" data-act="cap-detail"' + (g ? " disabled" : "") + ' title="' + esc(g ? t("capLock") : "") + '">' + esc(dn ? t("uncapD") : t("capD")) + "</button>" +
         '<button type="button" class="cta' + (g ? " on" : "") + '" data-act="toggle-detail">' + esc(g ? t("unmark") : t("mark")) + "</button>") +
       '<button type="button" class="cta on" data-act="excl-detail">' + esc(x ? t("unD") : t("exD")) + "</button>" +
-      detailFields(p, g) + gamesHTML(p);
+      detailFields(p, g) + '<section class="hsec" id="hsec"></section>' + gamesHTML(p);
+    renderHuntSec();
   }
 
   function applyLang() {
@@ -1330,6 +1600,7 @@ select#lang {
     var d = cleanDetails(x.details);
     if (replace) details = d; else Object.keys(d).forEach(function (k) { if (!details[k]) details[k] = d[k]; });
     if (replace && x.settings && typeof x.settings === "object") { SETKEYS.forEach(function (k) { settings[k] = x.settings[k] ? 1 : 0; }); if (x.settings.size) settings.size = clampSize(x.settings.size); if (STYLES.indexOf(x.settings.style) >= 0) settings.style = x.settings.style; if (x.settings.sprite === "2d" || x.settings.sprite === "3d") settings.sprite = x.settings.sprite; }
+    if (x.hunts && typeof x.hunts === "object") { mergeHunts(x.hunts, replace); lsSet(HUNT_KEY, hunts); renderHunts(true); }
     lsSet(DET_KEY, details); lsSet(SET_KEY, settings);
     syncSettingsUI();
     if (settings.ball) loadBallNames();
@@ -1376,7 +1647,7 @@ select#lang {
       if (!selected) return;
       var d = details[selected] || { b: "", o: "" };
       if (id === "d-ball") d.b = BALLS.indexOf(e.target.value) >= 0 ? e.target.value : ""; else d.o = e.target.value.trim().slice(0, 40);
-      if (d.b || d.o) details[selected] = d; else delete details[selected];
+      if (d.b || d.o || d.hn !== undefined) details[selected] = d; else delete details[selected];
       saveDetails(); render();
     } else if (id && id.indexOf("o-") === 0 && SETKEYS.indexOf(id.slice(2)) >= 0) {
       var k = id.slice(2);
@@ -1541,7 +1812,7 @@ select#lang {
 
   async function pushNow() {
     var stamp = getMeta().changedAt, now = Date.now();
-    var row = { user_id: uid, owned: arr(owned), caught: arr(caught), excluded: arr(excluded), extra: { details: details, settings: settings }, updated_at: new Date(now).toISOString() };
+    var row = { user_id: uid, owned: arr(owned), caught: arr(caught), excluded: arr(excluded), extra: { details: details, settings: settings, hunts: hunts }, updated_at: new Date(now).toISOString() };
     var res = await sb.from("progress").upsert(row, { onConflict: "user_id" });
     if (res.error) throw res.error;
     var m = getMeta(); m.uid = uid; m.last = now;
