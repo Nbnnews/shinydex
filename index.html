@@ -327,7 +327,7 @@ select#lang {
 .sectog::after { content: "\25BE"; }
 .sectog[aria-expanded="false"]::after { content: "\25B8"; }
 .gens { display: grid; gap: 6px; }
-.gens h2 { margin: 0; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); font-weight: 600; }
+.gens h2, .hunts h2 { margin: 0; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); font-weight: 600; }
 .gcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .gc {
   text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 12px;
@@ -367,6 +367,34 @@ select#lang {
 .fig.broken img { display: none; }
 .cta { width: 100%; border: 0; border-radius: 10px; padding: 11px 14px; font-weight: 600; background: var(--accent); color: var(--accent-ink); }
 .cta.on { background: var(--surface-2); color: var(--fg); border: 1px solid var(--line); }
+.cta.found { background: linear-gradient(100deg, var(--foil-a), var(--foil-b)); color: var(--foil-ink); }
+
+/* Chasse : compteur de rencontres */
+.hunt { border: 1px solid var(--foil-b); background: var(--foil-bg); border-radius: 14px; padding: 14px; display: grid; gap: 8px; justify-items: center; text-align: center; }
+.hunt .hh { font-weight: 700; color: var(--foil-text); }
+.hunt .hh small { display: block; font-weight: 400; color: var(--fg-dim); font-size: 12.5px; }
+.hnum { font-family: var(--font-mono); font-weight: 600; font-size: 56px; line-height: 1; font-variant-numeric: tabular-nums; }
+.hlbl { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); font-weight: 600; }
+.hbtns { display: flex; gap: 10px; width: 100%; }
+.hbtns button { border-radius: 12px; font-weight: 700; padding: 14px; border: 1px solid var(--line); background: var(--surface); touch-action: manipulation; }
+.hbtns .hplus { flex: 1; font-size: 26px; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.hbtns .hminus { width: 72px; font-size: 18px; }
+.hbtns button:active, .hc .hinc:active { transform: scale(.97); }
+.hunt .gnote { margin: 0; }
+.hunt .dfield { width: 100%; text-align: left; }
+.hunts { display: grid; gap: 6px; }
+.hlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.hc { display: flex; align-items: center; gap: 10px; border: 1px solid var(--foil-b); background: var(--surface); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+.hc .hopen { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; border: 0; background: none; padding: 0; text-align: left; }
+.hc img { width: 48px; height: 48px; object-fit: contain; flex: none; }
+.hc .hmid { display: grid; min-width: 0; }
+.hc .hn { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc .hcnt { font-family: var(--font-mono); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hc .hinc { flex: none; width: 56px; height: 48px; border-radius: 10px; border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 18px; touch-action: manipulation; }
+.tile.hunting .open { border-color: var(--accent); border-style: dashed; }
+.tile.hunting .tag { color: var(--accent); }
+@keyframes bump { 50% { transform: scale(1.12); } }
+.bump { display: inline-block; animation: bump .18s ease; }
 .games h3 { margin: 0 0 8px; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); }
 .gen { margin-bottom: 10px; }
 .gen h4 { margin: 0 0 5px; font-size: 12.5px; font-weight: 600; }
@@ -414,6 +442,7 @@ select#lang {
 }
 @media (prefers-reduced-motion: reduce) {
   .open, .bar > i, .detail { transition: none; }
+  .bump { animation: none; }
 }
 </style>
 </head>
@@ -485,6 +514,11 @@ select#lang {
   <section class="gens" aria-labelledby="l-gens">
     <h2><button type="button" class="sectog" id="b-gens" aria-expanded="true"><span id="l-gens"></span></button></h2>
     <div class="gcards" id="gens"></div>
+  </section>
+
+  <section class="hunts" id="hunts" hidden aria-labelledby="l-hunts">
+    <h2 id="l-hunts"></h2>
+    <ul class="hlist" id="hlist"></ul>
   </section>
 
   <div class="qrow"><label class="flabel" for="q" id="l-q"></label><div class="qbox"><input class="search" id="q" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sug"><ul class="sug" id="sug" role="listbox" hidden></ul></div></div>
@@ -632,6 +666,85 @@ select#lang {
     applySize(); applyStyle(); applyFold();
     details = cleanDetails(lsGet(DET_KEY));
   })();
+
+  // ---------- Chasses : compteur de rencontres par Pokémon ----------
+  // hunts[id] = { c: rencontres, st: début (ms), d: fin (ms, 0 tant que la chasse est en cours) }
+  var HUNT_KEY = "pokedex-shiny.hunts.v1";
+  function cleanHunts(h) {
+    var o = {};
+    Object.keys(h || {}).forEach(function (k) {
+      var v = h[k], id = Number(k);
+      if (!(id > 0) || !v || typeof v !== "object") return;
+      var c = Math.floor(Number(v.c));
+      if (!(c >= 0 && c < 1e7)) c = 0;
+      o[id] = { c: c, st: Number(v.st) || 0, d: Number(v.d) || 0 };
+    });
+    return o;
+  }
+  var hunts = cleanHunts(lsGet(HUNT_KEY));
+  function hunting(id) { var h = hunts[id]; return !!(h && !h.d); }
+  function saveHunts() { lsSet(HUNT_KEY, hunts); markDirty(); }
+  function updHunt(id, bump) {
+    var h = hunts[id]; if (!h) return;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-hcount="' + id + '"]'), function (el) {
+      el.textContent = (el.dataset.pre || "") + h.c;
+      if (bump) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
+    });
+    var inp = $("h-set");
+    if (inp && selected === id && document.activeElement !== inp) inp.value = h.c;
+  }
+  function huntStart(id) { if (!id) return; hunts[id] = { c: 0, st: Date.now(), d: 0 }; saveHunts(); render(); renderDetail(); }
+  function huntAdd(id, n) {
+    if (!hunting(id)) return;
+    hunts[id].c = Math.max(0, Math.min(9999999, hunts[id].c + n));
+    saveHunts(); updHunt(id, n > 0);
+    if (n > 0 && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+  }
+  function huntSet(id, v) {
+    if (!hunting(id)) return;
+    v = Math.floor(Number(v));
+    if (v >= 0 && v < 1e7) { hunts[id].c = v; saveHunts(); }
+    updHunt(id);
+  }
+  function huntFound(id) {
+    if (!hunting(id)) return;
+    hunts[id].d = Date.now(); caught.add(id); owned.add(id);
+    saveHunts(); saveCaught(); saveOwned(); render(); renderDetail();
+  }
+  function huntStop(id) {
+    var h = hunts[id]; if (!h) return;
+    if (h.c > 0 && !window.confirm(t("huntStopAsk").replace("{n}", h.c))) return;
+    delete hunts[id]; saveHunts(); render(); renderDetail();
+  }
+  function huntDate(ms) { try { return new Date(ms).toLocaleDateString(document.documentElement.lang || undefined, { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return ""; } }
+  function renderHunts() {
+    var box = $("hunts"); if (!box) return;
+    var ids = Object.keys(hunts).map(Number).filter(function (id) { return hunting(id) && !caught.has(id) && entry(id); })
+      .sort(function (a, b) { return hunts[b].st - hunts[a].st; });
+    box.hidden = !ids.length;
+    $("l-hunts").textContent = t("huntsT") + " (" + ids.length + ")";
+    $("hlist").innerHTML = ids.map(function (id) {
+      var p = entry(id), nm = nameOf(p), fl = formLabel(p);
+      return '<li class="hc" data-id="' + id + '"><button type="button" class="hopen" data-act="open" title="' + esc(t("huntOpen")) + '">' +
+        '<img src="' + spr(p, true) + '" data-fb="' + spr2(p, true) + '" alt="" width="48" height="48" loading="lazy">' +
+        '<span class="hmid"><span class="hn">' + esc(nm + (fl ? " (" + fl + ")" : "")) + '</span><span class="hcnt" data-hcount="' + id + '">' + hunts[id].c + "</span></span></button>" +
+        '<button type="button" class="hinc" data-act="hunt-inc" aria-label="' + esc(t("huntInc") + " : " + nm) + '">+1</button></li>';
+    }).join("");
+  }
+  function huntHTML(p, x, g) {
+    if (x || g) return "";
+    if (!hunting(p.id)) return '<button type="button" class="cta" data-act="hunt-start">' + esc(t("huntStart")) + "</button>";
+    var h = hunts[p.id];
+    return '<section class="hunt" aria-label="' + esc(t("huntOn")) + '">' +
+      '<div class="hh">🎯 ' + esc(t("huntOn")) + "<small>" + esc(t("huntSince").replace("{d}", huntDate(h.st))) + "</small></div>" +
+      '<div class="hnum" data-hcount="' + p.id + '" aria-live="polite">' + h.c + '</div><div class="hlbl">' + esc(t("huntEnc")) + "</div>" +
+      '<div class="hbtns"><button type="button" class="hminus" data-act="hunt-dec" aria-label="' + esc(t("huntDec")) + '">−1</button>' +
+      '<button type="button" class="hplus" data-act="hunt-inc" aria-label="' + esc(t("huntInc")) + '">+1</button></div>' +
+      '<p class="gnote">' + esc(t("huntTip")) + "</p>" +
+      '<label class="dfield"><span>' + esc(t("huntSet")) + '</span><input id="h-set" type="number" min="0" max="9999999" inputmode="numeric" value="' + h.c + '"></label>' +
+      '<button type="button" class="cta found" data-act="hunt-found">' + esc(t("huntFound")) + "</button>" +
+      '<button type="button" class="cta on" data-act="hunt-stop">' + esc(t("huntStop")) + "</button></section>";
+  }
   // Icônes d'écran d'accueil (iPhone et Android) dessinées par le navigateur, aux couleurs de l'appli
   (function () {
     function icon(n) {
@@ -696,7 +809,10 @@ select#lang {
       bulkT: "Marquage par lot", bulkN: "S'applique aux {n} Pokémon actuellement affichés (selon tes filtres).", bulkAsk: "Appliquer à {n} Pokémon affichés ?",
       bShiny: "Marquer shiny obtenu", bUnshiny: "Retirer le shiny", bCap: "Marquer capturé", bUncap: "Retirer capturé", bEx: "Exclure", bUnex: "Réinclure",
       expCsv: "Exporter en CSV", impCsv: "Importer un CSV", csvDone: "{n} lignes importées, {k} ignorées.",
-      csvHelp: "Import CSV : une ligne par Pokémon avec les colonnes numero;possede;shiny (1 pour appliquer ; vide ou 0 ne supprime rien). Colonnes facultatives : exclu, balle, dresseur. Pour les formes, exporte d'abord le CSV pour récupérer les numéros." },
+      csvHelp: "Import CSV : une ligne par Pokémon avec les colonnes numero;possede;shiny (1 pour appliquer ; vide ou 0 ne supprime rien). Colonnes facultatives : exclu, balle, dresseur. Pour les formes, exporte d'abord le CSV pour récupérer les numéros.",
+      huntStart: "🎯 Lancer une chasse", huntOn: "Chasse en cours", huntSince: "Commencée le {d}", huntEnc: "rencontres", huntTip: "Astuce : touche Espace ou + pour compter, − pour retirer.",
+      huntSet: "Corriger le compteur", huntFound: "✨ Shiny trouvé !", huntStop: "Abandonner la chasse", huntStopAsk: "Abandonner la chasse ? Le compteur ({n} rencontres) sera perdu.",
+      huntsT: "Chasses en cours", huntDone: "Obtenu après {n} rencontres", huntInc: "Ajouter une rencontre", huntDec: "Retirer une rencontre", huntOpen: "Ouvrir la fiche" },
     en: { setBtn: "⚙ Settings", setTitle: "Collection settings", setHelp: "Choose what to track in your Pokédex and shinies. Unticking an option deletes nothing.",
       optGender: "Gender differences", optGenderD: "Adds the visible female forms (Pikachu, Hippopotas…). The male stays the base entry.",
       optCosm: "Cosmetic alternate forms", optCosmD: "Flabébé (red, yellow, blue…), Unown, Vivillon, Furfrou… Not regional forms (Alola, Galar…), already included.",
@@ -706,7 +822,10 @@ select#lang {
       bulkT: "Bulk marking", bulkN: "Applies to the {n} Pokémon currently shown (per your filters).", bulkAsk: "Apply to {n} shown Pokémon?",
       bShiny: "Mark shiny owned", bUnshiny: "Remove shiny", bCap: "Mark caught", bUncap: "Remove caught", bEx: "Exclude", bUnex: "Include again",
       expCsv: "Export CSV", impCsv: "Import CSV", csvDone: "{n} rows imported, {k} skipped.",
-      csvHelp: "CSV import: one row per Pokémon with columns numero;possede;shiny (1 to apply; empty or 0 removes nothing). Optional columns: exclu, balle, dresseur. For forms, export the CSV first to get the numbers." }
+      csvHelp: "CSV import: one row per Pokémon with columns numero;possede;shiny (1 to apply; empty or 0 removes nothing). Optional columns: exclu, balle, dresseur. For forms, export the CSV first to get the numbers.",
+      huntStart: "🎯 Start a hunt", huntOn: "Hunt in progress", huntSince: "Started on {d}", huntEnc: "encounters", huntTip: "Tip: press Space or + to count, − to undo.",
+      huntSet: "Fix the counter", huntFound: "✨ Shiny found!", huntStop: "Give up the hunt", huntStopAsk: "Give up this hunt? The counter ({n} encounters) will be lost.",
+      huntsT: "Hunts in progress", huntDone: "Obtained after {n} encounters", huntInc: "Add an encounter", huntDec: "Remove an encounter", huntOpen: "Open details" }
   };
   Object.keys(T).forEach(function (l) { var src = NEWT[l === "fr" ? "fr" : "en"]; Object.keys(src).forEach(function (k) { T[l][k] = src[k]; }); });
   var ballNames = lsGet(BALLN_KEY) || {};
@@ -1029,15 +1148,15 @@ select#lang {
   }
   function tileHTML(p) {
     var x = excluded.has(p.id), g = caught.has(p.id) && !x, nm = nameOf(p), c = cat(p);
-    var o = !x && !g && owned.has(p.id), dn = !x && hasN(p.id);
+    var o = !x && !g && owned.has(p.id), dn = !x && hasN(p.id), hu = !x && !g && hunting(p.id);
     var src = spr(p, g);
     var fl = formLabel(p);
     var label = nm + (fl ? " (" + fl + ")" : "") + " #" + p.b + " — " + (x ? t("exC") : g ? t("gotS") : o ? t("capS") : t("notS"));
-    return '<li class="tile' + (g ? " got" : "") + (o ? " own" : "") + (x ? " excl" : "") + (selected === p.id ? " sel" : "") + '" data-id="' + p.id + '">' +
+    return '<li class="tile' + (g ? " got" : "") + (o ? " own" : "") + (x ? " excl" : "") + (hu ? " hunting" : "") + (selected === p.id ? " sel" : "") + '" data-id="' + p.id + '">' +
       '<button type="button" class="open" data-act="open" aria-label="' + esc(label) + '">' +
       '<span class="no">#' + pad(p.b) + "</span>" +
       '<span class="art"><span class="mono">' + esc(nm.charAt(0)) + '</span>' + ballBadge(p) + '<img src="' + src + '" data-fb="' + spr2(p, g) + '" alt="" loading="lazy" width="84" height="84">' + SPARK + "</span>" +
-      '<span class="nm">' + esc(nm) + '</span><span class="tag">' + esc(fl || (c ? t(c === "leg" ? "legS" : "mythS") : "")) + "</span></button>" +
+      '<span class="nm">' + esc(nm) + "</span>" + (hu ? '<span class="tag" data-hcount="' + p.id + '" data-pre="🎯 ">🎯 ' + hunts[p.id].c + "</span>" : '<span class="tag">' + esc(fl || (c ? t(c === "leg" ? "legS" : "mythS") : "")) + "</span>") + "</button>" +
       '<div class="acts">' +
       '<button type="button" class="ab cap" data-act="cap"' + (g ? " disabled" : "") + ' aria-pressed="' + dn + '" aria-label="' + esc((dn ? t("uncapT") : t("capT")) + " : " + nm) + '" title="' + esc(g ? t("capLock") : dn ? t("uncapT") : t("capT")) + '">' + BALL + "</button>" +
       '<button type="button" class="ab mark" data-act="mark" aria-pressed="' + g + '" aria-label="' + esc(t("mark") + " : " + nm) + '" title="' + esc(t("mark")) + '">' + STAR + "</button>" +
@@ -1060,6 +1179,7 @@ select#lang {
     $("grid").innerHTML = shown.map(tileHTML).join("");
     $("empty").hidden = shown.length > 0 || all.length === 0;
     $("count").textContent = t("count").replace("{n}", shown.length).replace("{t}", base);
+    renderHunts();
   }
   function scheduleRender() {
     if (renderTimer) return;
@@ -1104,12 +1224,14 @@ select#lang {
     if (document.body && document.body.style) document.body.style.overflow = "hidden";
     el.innerHTML = '<button type="button" class="close" data-act="close">' + esc(t("close")) + "</button>" +
       "<div><h2 class=\"dname\">" + esc(nameOf(p)) + '</h2><p class="dmeta"><b>#' + pad(p.b) + "</b> · " + esc(t("gen")) + " " + roman(p.g) + (p.f ? " · " + esc(formLabel(p)) : "") + (c ? " · " + esc(t(c === "leg" ? "legS" : "mythS")) : "") + "</p>" +
-      '<p class="status' + (g ? " got" : "") + '">' + esc(x ? t("exS") : g ? t("gotS") : o ? t("capS") : t("notS")) + "</p></div>" +
+      '<p class="status' + (g ? " got" : "") + '">' + esc(x ? t("exS") : g ? t("gotS") : o ? t("capS") : t("notS")) + "</p>" +
+      (g && hunts[p.id] && hunts[p.id].d ? '<p class="dmeta">🎯 ' + esc(t("huntDone").replace("{n}", hunts[p.id].c)) + "</p>" : "") + "</div>" +
       '<div class="pair">' +
       '<figure class="fig' + (g ? "" : " on") + '"><img src="' + big(p, false) + '" data-fb="' + spr2(p, false) + '" alt=""><figcaption>' + esc(t("normal")) + "</figcaption></figure>" +
       '<figure class="fig' + (g ? " on" : "") + '"><img src="' + big(p, true) + '" data-fb="' + spr2(p, true) + '" alt=""><figcaption>' + esc(t("shinyL")) + "</figcaption></figure></div>" +
+      huntHTML(p, x, g) +
       (x ? "" : '<button type="button" class="cta' + (dn ? " on" : "") + '" data-act="cap-detail"' + (g ? " disabled" : "") + ' title="' + esc(g ? t("capLock") : "") + '">' + esc(dn ? t("uncapD") : t("capD")) + "</button>" +
-        '<button type="button" class="cta' + (g ? " on" : "") + '" data-act="toggle-detail">' + esc(g ? t("unmark") : t("mark")) + "</button>") +
+        (hunting(p.id) && !g ? "" : '<button type="button" class="cta' + (g ? " on" : "") + '" data-act="toggle-detail">' + esc(g ? t("unmark") : t("mark")) + "</button>")) +
       '<button type="button" class="cta on" data-act="excl-detail">' + esc(x ? t("unD") : t("exD")) + "</button>" +
       detailFields(p, g) + gamesHTML(p);
   }
@@ -1134,7 +1256,7 @@ select#lang {
   }
 
   function toggle(id) {
-    if (caught.has(id)) caught.delete(id); else { caught.add(id); owned.add(id); }
+    if (caught.has(id)) caught.delete(id); else { caught.add(id); owned.add(id); if (hunting(id)) { hunts[id].d = Date.now(); saveHunts(); } }
     saveCaught(); saveOwned();
     render(); renderDetail();
     var b = document.querySelector('.tile[data-id="' + id + '"] .mark');
@@ -1171,7 +1293,7 @@ select#lang {
     if (e.target.id === "backdrop") { selected = null; render(); renderDetail(); return; }
     var act = e.target.closest("[data-act]");
     if (act) {
-      var a = act.dataset.act, tile = act.closest(".tile");
+      var a = act.dataset.act, tile = act.closest(".tile, .hc");
       var id = tile ? Number(tile.dataset.id) : selected;
       if (a === "open") { selected = id; render(); renderDetail(); }
       else if (a === "mark") toggle(id);
@@ -1182,6 +1304,11 @@ select#lang {
       else if (a === "exclude") toggleEx(id);
       else if (a === "excl-detail") toggleEx(selected);
       else if (a === "close") { selected = null; render(); renderDetail(); }
+      else if (a === "hunt-start") huntStart(selected);
+      else if (a === "hunt-inc") huntAdd(id, 1);
+      else if (a === "hunt-dec") huntAdd(id, -1);
+      else if (a === "hunt-found") huntFound(selected);
+      else if (a === "hunt-stop") huntStop(selected);
       return;
     }
     if (e.target.id === "reset") { f = { gen: 0, cat: "all", form: "all", st: "all", q: "" }; $("q").value = ""; render(); }
@@ -1268,7 +1395,7 @@ select#lang {
         if (Array.isArray(arr)) arr.slice(0, 20000).forEach(function (n) { if (okId(n)) caught.add(n); });
         if (!Array.isArray(d) && Array.isArray(d.excluded)) d.excluded.slice(0, 20000).forEach(function (n) { if (okId(n)) excluded.add(n); });
         if (!Array.isArray(d) && Array.isArray(d.owned)) d.owned.slice(0, 20000).forEach(function (n) { if (okId(n)) owned.add(n); });
-        if (!Array.isArray(d) && d.details) { applyExtra({ details: d.details }, false); saveDetails(); }
+        if (!Array.isArray(d) && (d.details || d.hunts)) { applyExtra({ details: d.details, hunts: d.hunts }, false); saveDetails(); }
         saveCaught(); saveExcluded(); saveOwned(); render(); renderDetail();
       } catch (er) {}
     };
@@ -1332,6 +1459,15 @@ select#lang {
     if (replace && x.settings && typeof x.settings === "object") { SETKEYS.forEach(function (k) { settings[k] = x.settings[k] ? 1 : 0; }); if (x.settings.size) settings.size = clampSize(x.settings.size); if (STYLES.indexOf(x.settings.style) >= 0) settings.style = x.settings.style; if (x.settings.sprite === "2d" || x.settings.sprite === "3d") settings.sprite = x.settings.sprite; }
     lsSet(DET_KEY, details); lsSet(SET_KEY, settings);
     syncSettingsUI();
+    if (x.hunts && typeof x.hunts === "object") {
+      var hh = cleanHunts(x.hunts);
+      if (replace) hunts = hh;
+      else Object.keys(hh).forEach(function (k) {
+        var a = hunts[k], b = hh[k];
+        if (!a || (b.d && !a.d) || (!a.d === !b.d && b.c > a.c)) hunts[k] = b;   // fusion : on garde le compteur le plus avancé
+      });
+      lsSet(HUNT_KEY, hunts);
+    }
     if (settings.ball) loadBallNames();
   }
   async function loadBallNames() {
@@ -1364,6 +1500,14 @@ select#lang {
     if (mo2 && !mo2.hidden) { setMenu(false); return; }
     if (selected) { selected = null; render(); renderDetail(); }
   });
+  document.addEventListener("keydown", function (e) {
+    if (!selected || !hunting(selected) || caught.has(selected) || excluded.has(selected)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    var tg = e.target && e.target.tagName;
+    if (/^(INPUT|SELECT|TEXTAREA|BUTTON|A)$/.test(tg || "")) return;
+    if (e.key === " " || e.key === "+" || e.key === "=") { e.preventDefault(); huntAdd(selected, 1); }
+    else if (e.key === "-" || e.key === "−") { e.preventDefault(); huntAdd(selected, -1); }
+  });
   document.addEventListener("input", function (e) {
     if (e.target && e.target.id === "o-size") { settings.size = clampSize(e.target.value); var vs = $("v-size"); if (vs) vs.textContent = settings.size; applySize(); }
   });
@@ -1372,6 +1516,7 @@ select#lang {
     if (id === "o-sprite") { settings.sprite = e.target.value === "3d" ? "3d" : "2d"; saveSettings(); syncSettingsUI(); render(); renderDetail(); return; }
     if (id === "o-style") { settings.style = STYLES.indexOf(e.target.value) >= 0 ? e.target.value : "classic"; saveSettings(); syncSettingsUI(); return; }
     if (id === "o-size") { settings.size = clampSize(e.target.value); saveSettings(); syncSettingsUI(); return; }
+    if (id === "h-set") { huntSet(selected, e.target.value); return; }
     if (id === "d-ball" || id === "d-ot") {
       if (!selected) return;
       var d = details[selected] || { b: "", o: "" };
@@ -1456,7 +1601,7 @@ select#lang {
   }
 
   function exportData() {
-    var blob = new Blob([JSON.stringify({ app: "pokedex-shiny", caught: Array.from(caught).sort(function (a, b) { return a - b; }), excluded: Array.from(excluded).sort(function (a, b) { return a - b; }), owned: Array.from(owned).sort(function (a, b) { return a - b; }), details: details, settings: settings })], { type: "application/json" });
+    var blob = new Blob([JSON.stringify({ app: "pokedex-shiny", caught: Array.from(caught).sort(function (a, b) { return a - b; }), excluded: Array.from(excluded).sort(function (a, b) { return a - b; }), owned: Array.from(owned).sort(function (a, b) { return a - b; }), details: details, settings: settings, hunts: hunts })], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "pokedex-shiny.json";
     document.body.appendChild(a); a.click(); a.remove();
@@ -1541,7 +1686,7 @@ select#lang {
 
   async function pushNow() {
     var stamp = getMeta().changedAt, now = Date.now();
-    var row = { user_id: uid, owned: arr(owned), caught: arr(caught), excluded: arr(excluded), extra: { details: details, settings: settings }, updated_at: new Date(now).toISOString() };
+    var row = { user_id: uid, owned: arr(owned), caught: arr(caught), excluded: arr(excluded), extra: { details: details, settings: settings, hunts: hunts }, updated_at: new Date(now).toISOString() };
     var res = await sb.from("progress").upsert(row, { onConflict: "user_id" });
     if (res.error) throw res.error;
     var m = getMeta(); m.uid = uid; m.last = now;
