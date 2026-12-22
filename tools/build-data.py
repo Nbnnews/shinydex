@@ -8,6 +8,9 @@ import asyncio, json, pathlib, re, sys, tempfile, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from playwright.async_api import async_playwright
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import availability
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CACHE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp())
 SRC = "https://raw.githubusercontent.com/PokeAPI/api-data/master/data/api/v2/"
@@ -43,6 +46,10 @@ async def main():
         c = json.loads(await pg.evaluate("localStorage.getItem('pokedex-shiny.cache.v3')"))
         await b.close()
     out = {"total": c["total"], "ex": c["ex"], "species": c["species"], "meta": c["meta"]}
+    get = lambda path: json.loads(load(path))
+    paths = [q for v in out["species"].values() if v["id"] < 2000000 for q in ("pokemon/%d" % v["id"], "pokemon/%d/encounters" % v["id"])]
+    list(pool.map(load, paths))
+    availability.compute(out, get)
     (ROOT / "data.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(c["total"], "espèces,", len(c["species"]), "entrées,", len(c["meta"]), "groupes de jeux :", [m["k"] for m in c["meta"]])
 

@@ -415,6 +415,11 @@ select#lang {
 .hh { margin: 6px 0 0; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-dim); }
 .hbox { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface-2); display: grid; gap: 4px; }
 .hmini { margin: 0; font-size: 12px; color: var(--fg-dim); }
+.g.lock, .g.tr { border-style: solid; }
+.g.nil { opacity: .5; }
+.legend .g { white-space: normal; }
+.games .legend { gap: 6px 8px; }
+.hwarn { color: var(--danger); }
 .hdone { margin: 0; font-size: 14px; }
 .dfield.chk { display: flex; align-items: center; gap: 8px; }
 .dfield.chk input { width: 18px; height: 18px; padding: 0; }
@@ -578,7 +583,7 @@ select#lang {
   var API = "https://pokeapi.co/api/v2";
   var SPR = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/";
   var CACHE_KEY = "pokedex-shiny.cache.v3", CHECK_KEY = "pokedex-shiny.check.v1";
-  var DATA_V = "2026-12-22";   // version de data.json : à changer quand le fichier est régénéré (tools/build-data.py)
+  var DATA_V = "2026-12-22b";   // version de data.json : à changer quand le fichier est régénéré (tools/build-data.py)
   var CAUGHT_KEY = "pokedex-shiny.caught.v2";
   var LANG_KEY = "pokedex-shiny.lang";
 
@@ -836,15 +841,47 @@ select#lang {
     var gs = META.filter(function (x) { return HMETA[G.id].indexOf(x.k) >= 0; });
     return !gs.length || gs.some(function (x) { return x.set.has(p.b); });
   }
-  function huntGames(p) {
-    var a = HG.filter(function (G) { return gameOk(p, G); });
-    if (!a.length) a = HG;
-    return { dex: a.filter(function (G) { return gameDex(p, G); }), out: a.filter(function (G) { return !gameDex(p, G); }) };
+  // Légendaires, fabuleux et assimilés : jeux où le shiny peut vraiment être rencontré (d'après Bulbapedia, Poképédia et Pokékalos).
+  // Liste vide = shiny impossible à chasser (verrou ou distribution).
+  var LEG = (function () {
+    var o = {}, put = function (ids, g) { ids.forEach(function (n) { o[n] = g ? g.split(" ") : []; }); };
+    put([144, 145, 146], "frlg dppt hgss usum lgpe swsh bdsp"); put([150], "frlg hgss usum lgpe swsh bdsp"); put([151], "rse");
+    put([243, 244, 245], "gsc frlg hgss oras usum swsh bdsp"); put([249, 250], "gsc rse frlg hgss oras usum swsh bdsp"); put([251], "gsc");
+    put([377, 378, 379], "rse dppt b2w2 oras usum swsh bdsp"); put([380, 381], "rse hgss b2w2 oras usum swsh bdsp za");
+    put([382, 383], "rse hgss usum swsh bdsp"); put([384], "rse hgss usum swsh bdsp sv"); put([386], "rse frlg");
+    put([480, 481, 482, 485, 486, 488], "dppt b2w2 oras usum swsh bdsp"); put([483, 484, 487], "dppt hgss oras usum swsh bdsp");
+    put([385], "rse"); put([489], "dppt hgss bdsp"); put([490], "dppt hgss"); put([491, 492], "dppt bdsp"); put([493], "bdsp");
+    put([638, 639, 640], "bw b2w2 oras usum swsh za"); put([641, 642, 645], "bw oras usum swsh"); put([643, 644], "oras usum swsh"); put([646], "bw b2w2 oras usum swsh");
+    put([716, 717], "usum swsh"); put([718, 785, 786, 787, 788, 791, 792, 800, 894, 895], "swsh"); put([772, 773], "sm usum");
+    put([793, 794, 795, 796, 797, 798, 799, 805, 806], "usum swsh"); put([803, 804], "usum"); put([999, 1000], "za");
+    put([494, 647, 648, 649, 719, 720, 721, 789, 790, 801, 802, 807, 808, 809, 888, 889, 890, 891, 892, 893, 896, 897, 898, 905,
+      1001, 1002, 1003, 1004, 1007, 1008, 1009, 1010, 1014, 1015, 1016, 1017, 1020, 1021, 1022, 1023, 1024, 1025]);
+    return o;
+  })();
+  // Formes jamais shiny, et verrous propres à un jeu sans autre moyen de l'obtenir
+  var NOSHINY = { "floette-eternal": 1, "ursaluna-bloodmoon": 1, "articuno-galar": 1, "zapdos-galar": 1, "moltres-galar": 1 };
+  var LOCKG = { phione: ["pla"], "vulpix-alola": ["pla"], "ninetales-alola": ["pla"] };
+  function gameBits(p, G, k) {   // k : "a" (à obtenir) ou "e" (présent) ; sans données préparées : génération + Pokédex régional
+    if (!META) return gameOk(p, G);
+    if (p[k] === undefined) return gameOk(p, G) && (k === "e" || gameDex(p, G));
+    return META.some(function (m, i) { return (p[k] >> i) & 1 && HMETA[G.id].indexOf(m.k) >= 0; });
+  }
+  function shinyIn(p, G) {
+    var sl = p.s.replace(/-female$/, "");
+    if (NOSHINY[sl] || (p.f === "gmax" && p.b === 809) || (LOCKG[sl] || []).indexOf(G.id) >= 0) return false;
+    if (LEG[p.b]) return LEG[p.b].indexOf(G.id) >= 0 && gameBits(p, G, "e");
+    return gameBits(p, G, "a");
+  }
+  function huntGames(p) { return HG.filter(function (G) { return shinyIn(p, G); }); }
+  function lockedGames(p) { return HG.filter(function (G) { return gameBits(p, G, "a") && !shinyIn(p, G); }); }
+  // Pas de méthode d'élevage pour un Pokémon sans œuf, ni de fossile pour les autres
+  function huntMethods(p, G) {
+    return G.m.filter(function (m) { return !(p.nb && (m.id === "masuda" || m.id === "breed")) && !(m.id === "fossil" && [142, 696, 697, 698, 699].indexOf(p.b) < 0); });
   }
   function huntPref() { var p = lsGet(HPREF_KEY); return { g: p && hgame(p.g) ? p.g : "sv", c: p && p.c ? 1 : 0 }; }
   function newDraft(id) {
     var pr = huntPref(), G = hgame(pr.g), p = entry(id);
-    if (p) { var l = huntGames(p); if (l.dex.indexOf(G) < 0) G = l.dex.length ? l.dex[l.dex.length - 1] : l.out.indexOf(G) >= 0 ? G : l.out[l.out.length - 1]; }
+    if (p) { var l = huntGames(p); if (l.length && l.indexOf(G) < 0) G = l[l.length - 1]; }
     return fixDraft({ id: id, g: G.id, m: G.m[0].id, o: {}, c: pr.c, k: 0, x: 4096, n: 0, s: 0, q: [], t: 0 });
   }
   function fixDraft(h) {
@@ -912,11 +949,12 @@ select#lang {
   }
   function huntGameSelect(p, cur) {
     var l = huntGames(p), G = hgame(cur);
-    if (l.dex.indexOf(G) < 0 && l.out.indexOf(G) < 0) l.out.push(G);
-    var opt = function (g) { return '<option value="' + g.id + '"' + (g.id === cur ? " selected" : "") + ">" + esc(HL(g.l)) + "</option>"; };
-    var grp = function (label, a) { return a.length ? '<optgroup label="' + esc(label) + '">' + a.map(opt).join("") + "</optgroup>" : ""; };
-    return '<label class="dfield"><span>' + esc(H("Jeu", "Game")) + '</span><select id="h-g">' +
-      (l.out.length ? grp(H("Dans le Pokédex du jeu", "In the game's Pokédex"), l.dex) + grp(H("Hors Pokédex du jeu (à vérifier)", "Not in the game's Pokédex (check first)"), l.out) : l.dex.map(opt).join("")) + "</select></label>";
+    if (l.indexOf(G) < 0) l = [G].concat(l);   // chasse déjà lancée dans un jeu retiré depuis
+    return huntSelect('id="h-g"', H("Jeu", "Game"), l.map(function (g) { return [g.id, HL(g.l)]; }), cur);
+  }
+  function lockNote(p) {
+    var l = lockedGames(p);
+    return l.length ? '<p class="hmini">🔒 ' + esc(H("Shiny verrouillé dans : ", "Shiny locked in: ") + l.map(function (G) { return HL(G.l); }).join(", ")) + "</p>" : "";
   }
   function renderHuntSec() {
     var el = $("hsec"); if (!el) return;
@@ -933,12 +971,18 @@ select#lang {
       el.innerHTML = d && d.hn !== undefined ? '<h3 class="hh">' + esc(H("Chasse", "Hunt")) + '</h3><p class="hdone">' + esc(H("Trouvé en ", "Found after ")) + "<b>" + esc(nf(d.hn, 0)) + "</b> " + esc(H("rencontres", "encounters")) + (methodLabel(d.hm && d.hm.split("/")[0], d.hm && d.hm.split("/")[1]) ? " · " + esc(methodLabel(d.hm.split("/")[0], d.hm.split("/")[1])) : "") + "</p>" : "";
       return;
     }
-    var act = !!hunts[id];
+    var act = !!hunts[id], hg = huntGames(p);
+    if (!act && !hg.length) {
+      el.removeAttribute("data-hid");
+      el.innerHTML = '<h3 class="hh">' + esc(H("Chasse au shiny", "Shiny hunt")) + '</h3><p class="hmini">' + esc(H("Aucun jeu connu ne permet de chasser ce shiny : il est verrouillé, distribué lors d'évènements ou jamais sorti.", "No known game lets you hunt this shiny: it is locked, event-only or was never released.")) + "</p>" + lockNote(p);
+      return;
+    }
     var h = act ? hunts[id] : (hdraft && hdraft.id === id ? hdraft : (hdraft = newDraft(id)));
     var G = hgame(h.g), m = hmeth(G, h.m);
     var html = '<h3 class="hh">' + esc(H("Chasse au shiny", "Shiny hunt")) + "</h3>";
     html += huntGameSelect(p, h.g);
-    html += huntSelect('id="h-m"', H("Méthode", "Method"), G.m.map(function (x) { return [x.id, HL(x.l)]; }), h.m);
+    html += huntSelect('id="h-m"', H("Méthode", "Method"), G.m.filter(function (x) { return x === m || huntMethods(p, G).indexOf(x) >= 0; }).map(function (x) { return [x.id, HL(x.l)]; }), h.m);
+    if (act && !shinyIn(p, G)) html += '<p class="hmini hwarn">⚠️ ' + esc(H("D'après nos sources, ce shiny ne peut pas être rencontré dans ce jeu.", "According to our sources, this shiny cannot be encountered in this game.")) + "</p>";
     m.sel.forEach(function (s) { html += huntSelect('class="hsel"', HL(s.l), s.o.map(function (op) { return [op[0], HL(op[1])]; }), h.o[s.k], ' data-k="' + s.k + '"'); });
     if (m.kmax) html += '<label class="dfield"><span>' + esc(HL(m.kl)) + '</span><input id="h-k" type="number" min="0" max="' + m.kmax + '" step="1" value="' + h.k + '"></label>';
     if (m.cust) html += '<label class="dfield"><span>' + esc(H("Probabilité : 1 chance sur…", "Odds: 1 in…")) + '</span><input id="h-x" type="number" min="2" max="10000000" step="1" value="' + h.x + '"></label>';
@@ -947,6 +991,7 @@ select#lang {
     html += '<div class="hbox" aria-live="polite"><p class="hline"><span>' + esc(H("Par rencontre", "Per encounter")) + ' : <b class="hodd">' + esc(s.odd) + "</b></span>" +
       (act ? "<span>" + esc(H("Chance cumulée", "Cumulative chance")) + ' : <b class="hcum">' + esc(s.cum) + "</b></span>" : "") + "</p>" +
       '<p class="hmini">' + esc(H("Rencontres nécessaires pour ", "Encounters needed for ")) + '<span class="hneed">' + esc(s.need) + "</span></p></div>";
+    html += lockNote(p);
     if (act) {
       el.setAttribute("data-hid", id);
       html += counterHTML(id) + '<div class="hbtns"><button type="button" class="hb pri" data-hact="found">' + esc(H("Trouvé !", "Found it!")) + '</button><button type="button" class="hb" data-hact="stop">' + esc(H("Arrêter la chasse", "Stop the hunt")) + "</button></div>";
@@ -1127,7 +1172,7 @@ select#lang {
   if (Array.isArray(savedEx)) excluded = new Set(savedEx.filter(function (n) { return Number.isInteger(n) && n > 0; }));
   var savedOw = lsGet(OWNED_KEY);
   if (Array.isArray(savedOw)) owned = new Set(savedOw.filter(function (n) { return Number.isInteger(n) && n > 0; }));
-  var dataV = "", forceApi = false;
+  var dataV = "", reload = false;
   var cached = lsGet(CACHE_KEY);
   if (cached && cached.v === 4) {
     dataV = cached.dv || ""; S = cached.species || {}; total = cached.total || 0; complete = !!cached.complete; exList = cached.ex || [];
@@ -1468,21 +1513,26 @@ select#lang {
     renderTimer = setTimeout(function () { renderTimer = 0; render(); }, 350);
   }
 
+  function gameState(p, grp, i) {
+    var G = HG.filter(function (g) { return HMETA[g.id].indexOf(grp.k) >= 0; })[0];
+    if (p.a === undefined || !G) return avail(p, grp) ? "yes" : "";
+    var here = (p.a >> i) & 1, ex = (p.e >> i) & 1, ok = shinyIn(p, G);
+    if (LEG[p.b] ? ok && ex : ok && here) return "yes";
+    return here ? "lock" : ex ? "tr" : "";
+  }
   function gamesHTML(p) {
-    var out = '<div class="games"><h3>' + esc(t("gamesH")) + "</h3>";
+    var out = '<div class="games"><h3>' + esc(H("Présence dans les jeux", "Availability in games")) + "</h3>";
     if (!META) return out + '<p class="gnote">' + esc(t("loadGames")) + "</p></div>";
-    out += '<div class="legend"><span><span class="g yes">' + esc(t("avail")) + '</span></span><span><span class="g">' + esc(t("unk")) + "</span></span></div>";
-    out += '<p class="gnote">' + esc(t("gnote")) + "</p>";
-    if (p.f) out += '<p class="gnote">' + esc(t("gnoteF")) + "</p>";
+    var ti = { yes: H("À capturer ou à obtenir", "Can be caught or obtained"), lock: H("Obtenable, shiny verrouillé", "Obtainable, shiny locked"), tr: H("Par transfert, échange ou évènement", "Transfer, trade or event only"), "": H("Absent", "Not in this game") };
+    out += '<div class="legend">' + ["yes", "lock", "tr", ""].map(function (k) { return '<span class="g ' + (k || "nil") + '">' + (k === "lock" ? "🔒 " : "") + esc(ti[k]) + "</span>"; }).join("") + "</div>";
+    out += '<p class="gnote">' + esc(H("D'après PokeAPI, Poképédia et Bulbapedia. Pour les jeux Switch récents, la présence vient du Pokédex du jeu.", "Based on PokeAPI, Poképédia and Bulbapedia. For recent Switch games, availability comes from the in-game Pokédex.")) + "</p>";
     var byGen = {};
-    META.forEach(function (g) { (byGen[g.g] = byGen[g.g] || []).push(g); });
+    META.forEach(function (g, i) { (byGen[g.g] = byGen[g.g] || []).push([g, i]); });
     Object.keys(byGen).map(Number).sort(function (a, b) { return a - b; }).forEach(function (gn) {
       out += '<div class="gen"><h4>' + esc(t("gen")) + " " + roman(gn) + '</h4><div class="gchips">';
-      byGen[gn].forEach(function (grp) {
-        var yes = avail(p, grp), na = grp.d.length === 0;
-        grp.v.forEach(function (v) {
-          out += '<span class="g' + (yes ? " yes" : na ? " na" : "") + '">' + esc(pick(v.n, v.s)) + "</span>";
-        });
+      byGen[gn].forEach(function (e) {
+        var st = gameState(p, e[0], e[1]);
+        e[0].v.forEach(function (v) { out += '<span class="g ' + (st || "nil") + '" title="' + esc(ti[st]) + '">' + (st === "lock" ? "🔒 " : "") + esc(pick(v.n, v.s)) + "</span>"; });
       });
       out += "</div></div>";
     });
@@ -1596,7 +1646,7 @@ select#lang {
     if (e.target.id === "b-import") $("file").click();
     if (e.target.id === "b-refresh") {
       try { localStorage.removeItem(CACHE_KEY); } catch (er) {}
-      forceApi = true; dataV = DATA_V;
+      reload = true; dataV = ""; lsSet(CHECK_KEY, 0);
       S = {}; META = null; complete = false; total = 0; exList = []; render(); renderDetail(); renderDiag(); start();
     }
   });
@@ -2080,9 +2130,9 @@ select#lang {
   // ---------- Démarrage ----------
   // Fichier préparé à l'avance : une requête au lieu de plus de mille. En cas d'échec, on passe par PokeAPI.
   async function loadBundle() {
-    if (forceApi || dataV === DATA_V) return;
+    if (dataV === DATA_V) return;
     try {
-      var r = await fetch("data.json?v=" + DATA_V);
+      var r = await fetch("data.json?v=" + DATA_V, reload ? { cache: "reload" } : {});
       if (!r.ok) return;
       var d = await r.json();
       if (!d || !d.species || !Array.isArray(d.meta) || !(d.total > 0)) return;
@@ -2094,7 +2144,7 @@ select#lang {
   }
   // Une fois par jour : nouvelles espèces ajoutées à PokeAPI depuis la préparation du fichier
   async function checkNew() {
-    if (!complete || forceApi || Date.now() - (Number(lsGet(CHECK_KEY)) || 0) < 864e5) return;
+    if (!complete || Date.now() - (Number(lsGet(CHECK_KEY)) || 0) < 864e5) return;
     try {
       var list = await getJSON(API + "/pokemon-species?limit=5000", 1);
       var todo = list.results.map(function (r) { return idFrom(r.url); }).filter(function (id) { return id && !S[id]; });
