@@ -273,7 +273,7 @@ select#lang {
 .meta { color: var(--fg-dim); font-size: 13.5px; margin-bottom: 12px; }
 .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--art, 84px) + 28px), 1fr)); gap: 10px; }
 
-.tile { position: relative; min-width: 0; }
+.tile { position: relative; min-width: 0; padding: 3px; margin: -3px; content-visibility: auto; contain-intrinsic-size: auto 190px; }
 .open {
   width: 100%; text-align: left; border: 1px solid var(--line); background: var(--surface);
   border-radius: 12px; padding: 8px 8px 10px; display: grid; gap: 4px; justify-items: center; min-width: 0;
@@ -321,7 +321,7 @@ select#lang {
 /* Progression en en-tête et par génération */
 .prog { display: grid; gap: 4px; }
 .pl { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-size: 13px; font-weight: 600; }
-.pl b { font-family: var(--font-mono); font-size: 18px; font-variant-numeric: tabular-nums; }
+.pl b { white-space: nowrap; font-family: var(--font-mono); font-size: 18px; font-variant-numeric: tabular-nums; }
 .dexbar > i { background: var(--accent); }
 .sectog { background: none; border: 0; padding: 2px 0; color: var(--fg-dim); font: inherit; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; justify-self: start; }
 .sectog::after { content: "\25BE"; }
@@ -393,11 +393,16 @@ select#lang {
 .brow button { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 12px; font-weight: 600; font-size: 13px; }
 .hunts { display: grid; gap: 8px; }
 .hunts h2 { margin: 0; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); font-weight: 600; }
-.hcards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
-.hcard { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px; display: grid; gap: 8px; }
-.hopen { display: flex; align-items: center; gap: 8px; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; padding: 0; cursor: pointer; min-width: 0; }
+.hcards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 8px; align-items: start; }
+.hcards[hidden], .hmore[hidden] { display: none; }
+.hcard { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 8px 10px; display: grid; gap: 8px; min-width: 0; }
+.hrow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.hcount { font-family: var(--font-mono); font-size: 17px; font-variant-numeric: tabular-nums; margin: 0 4px; }
+.hmore { display: grid; gap: 8px; }
+.hmeth { color: var(--fg-dim); font-size: 12px; }
+.hopen { flex: 1; display: flex; align-items: center; gap: 8px; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; padding: 0; cursor: pointer; min-width: 0; }
 .hopen img { image-rendering: pixelated; flex: none; object-fit: contain; }
-.hopen span { display: grid; min-width: 0; }
+.hopen span { display: grid; min-width: 0; } .hopen b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .hopen small { color: var(--fg-dim); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hctr { display: flex; gap: 6px; align-items: stretch; }
 .hn-in { flex: 1; min-width: 0; text-align: center; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 8px; padding: 8px; font: inherit; font-family: var(--font-mono); font-size: 16px; font-variant-numeric: tabular-nums; }
@@ -409,7 +414,7 @@ select#lang {
 .hsec:empty { display: none; }
 .hh { margin: 6px 0 0; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-dim); }
 .hbox { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface-2); display: grid; gap: 4px; }
-.hmini { margin: 0; overflow-wrap: anywhere; font-size: 12px; color: var(--fg-dim); }
+.hmini { margin: 0; font-size: 12px; color: var(--fg-dim); }
 .hdone { margin: 0; font-size: 14px; }
 .dfield.chk { display: flex; align-items: center; gap: 8px; }
 .dfield.chk input { width: 18px; height: 18px; padding: 0; }
@@ -434,6 +439,14 @@ select#lang {
   .score { justify-self: stretch; width: 100%; }
   .frow { grid-template-columns: 1fr; }
 }
+/* Écran tactile : cibles plus grandes */
+@media (pointer: coarse) {
+  .acts { gap: 4px; }
+  .ab { flex: 1 1 0; min-width: 0; max-width: 44px; height: 38px; border-radius: 19px; }
+  .ab svg { width: 17px; height: 17px; }
+  .sectog { padding: 9px 0; }
+}
+@media (max-width: 420px) { .pl { gap: 6px; } .pl b { font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) {
   .open, .bar > i, .detail { transition: none; }
 }
@@ -564,7 +577,8 @@ select#lang {
   // ---------- Constantes ----------
   var API = "https://pokeapi.co/api/v2";
   var SPR = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/";
-  var CACHE_KEY = "pokedex-shiny.cache.v3";
+  var CACHE_KEY = "pokedex-shiny.cache.v3", CHECK_KEY = "pokedex-shiny.check.v1";
+  var DATA_V = "2026-12-22";   // version de data.json : à changer quand le fichier est régénéré (tools/build-data.py)
   var CAUGHT_KEY = "pokedex-shiny.caught.v2";
   var LANG_KEY = "pokedex-shiny.lang";
 
@@ -574,12 +588,14 @@ select#lang {
     ["ja", "日本語"], ["ja-Hrkt", "日本語 (かな)"], ["ko", "한국어"], ["zh-Hans", "简体中文"], ["zh-Hant", "繁體中文"]
   ];
   var KEEP = LANGS.map(function (l) { return l[0]; });
+  // PokeAPI écrit désormais ses codes en minuscules (zh-hans, ja-hrkt)
+  function langKey(n) { n = String(n).toLowerCase(); for (var i = 0; i < KEEP.length; i++) if (KEEP[i].toLowerCase() === n) return KEEP[i]; return ""; }
 
   // Jeux sans shiny, ou sans pokédex exploitable, et contenus additionnels fusionnés avec leur jeu
-  var SKIP_GROUPS = ["colosseum", "xd"];
+  var SKIP_GROUPS = ["colosseum", "xd", "champions"];
   var PARENT = {
     "the-isle-of-armor": "sword-shield", "the-crown-tundra": "sword-shield",
-    "the-teal-mask": "scarlet-violet", "the-indigo-disk": "scarlet-violet"
+    "the-teal-mask": "scarlet-violet", "the-indigo-disk": "scarlet-violet", "mega-dimension": "legends-za"
   };
 
   // ---------- Textes de l'interface ----------
@@ -619,9 +635,9 @@ select#lang {
   var SET_KEY = "pokedex-shiny.settings.v1", DET_KEY = "pokedex-shiny.details.v1", BALLN_KEY = "pokedex-shiny.ballnames.v1";
   var COSM_BASE = 1000000, FEMALE_BASE = 2000000;
   var ITEM = SPR.replace("/pokemon/", "/items/");
-  var SETKEYS = ["gender", "cosm", "ot", "ball", "hgens", "hfilt"];
+  var SETKEYS = ["gender", "cosm", "ot", "ball", "hgens", "hfilt", "hhunts"];
   var STYLES = ["classic", "dex", "tokyo", "paper", "retro", "g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8", "g9"];
-  var settings = { gender: 0, cosm: 0, ot: 0, ball: 0, hgens: 0, hfilt: 0, size: 84, style: "classic", sprite: "2d" };
+  var settings = { gender: 0, cosm: 0, ot: 0, ball: 0, hgens: 0, hfilt: 0, hhunts: 0, size: 84, style: "classic", sprite: "2d" };
   function applyStyle() { var r = document.documentElement; if (!r) return; if (settings.style === "classic") { if (r.removeAttribute) r.removeAttribute("data-style"); } else if (r.setAttribute) r.setAttribute("data-style", settings.style); }
   function clampSize(v) { v = Math.round(Number(v)); return v >= 56 && v <= 144 ? v : 84; }
   function applySize() { var st = document.documentElement.style; if (st && st.setProperty) st.setProperty("--art", settings.size + "px"); }
@@ -650,7 +666,10 @@ select#lang {
   }
   // ---------- Chasse au shiny : méthodes, probabilités, compteurs ----------
   var HUNT_KEY = "pokedex-shiny.hunts.v1", HPREF_KEY = "pokedex-shiny.huntpref.v1";
-  var hunts = {}, hdraft = null;
+  // hunts[id].q : [[rencontres, poids], …] dans l'ordre, pour que −1 retire bien la chance de la rencontre annulée
+  // hend[id] : date de fin d'une chasse (trouvée ou arrêtée), pour qu'une fusion entre appareils ne la ressuscite pas
+  var HEND_KEY = "pokedex-shiny.huntend.v1";
+  var hunts = {}, hend = {}, hdraft = null, hundo = {}, hexp = {};
   function H(fr, en) { return lang === "fr" ? fr : en; }
   function HL(a) { return lang === "fr" ? a[0] : a[1]; }
   function mk(id, fr, en, r, ch, ex) { var m = { id: id, l: [fr, en], r: r, ch: ch, sel: [] }; if (ex) Object.keys(ex).forEach(function (k) { m[k] = ex[k]; }); return m; }
@@ -663,7 +682,7 @@ select#lang {
   function mRadar4() { return mk("radar", "Poké Radar (série)", "Poké Radar (chain)", 1, false, { tab: RADAR4, tdiv: 65536, kmax: 40, kl: ["Longueur de la série (0 à 40)", "Chain length (0 to 40)"] }); }
   function mRadar8() { return mk("radar", "Poké Radar (série)", "Poké Radar (chain)", 1, false, { tab: RADAR8, tdiv: 0, kmax: 40, kl: ["Longueur de la série (0 à 40)", "Chain length (0 to 40)"] }); }
   function tier(a) { a = a || [0, 4, 8, 12]; return sel("tier", "Palier de la série", "Chain tier", [[a[0], ["0 à 10", "0 to 10"]], [a[1], ["11 à 20", "11 to 20"]], [a[2], ["21 à 30", "21 to 30"]], [a[3], ["31 et plus", "31 or more"]]]); }
-  var SPARK = function (n) { var o = [[0, ["Aucun", "None"]]]; for (var i = 1; i <= n; i++) o.push([i, ["Niveau " + i, "Level " + i]]); return sel("spark", "Pouvoir Étincelant", "Sparkling Power", o); };
+  var SPARK = function (n) { var o = [[0, ["Aucun", "None"]]]; for (var i = 1; i <= n; i++) o.push([i, ["Niveau " + i, "Level " + i]]); return sel("spark", "Aura Brillance", "Sparkling Power", o); };
   var HG = [
     { id: "gsc", g: 2, N: 8192, cb: 0, l: ["Or / Argent / Cristal", "Gold / Silver / Crystal"], m: [mBase(false), mk("breed", "Œuf avec un parent shiny (sexe opposé)", "Egg with a shiny parent (opposite gender)", 1, false, { pf: function () { return 1 / 64; } }), mCust()] },
     { id: "rse", g: 3, N: 8192, cb: 0, l: ["Rubis / Saphir / Émeraude", "Ruby / Sapphire / Emerald"], m: [mBase(false), mCust()] },
@@ -672,8 +691,8 @@ select#lang {
     { id: "hgss", g: 4, N: 8192, cb: 0, l: ["HeartGold / SoulSilver", "HeartGold / SoulSilver"], m: [mBase(false), mMas(5), mCust()] },
     { id: "bw", g: 5, N: 8192, cb: 0, l: ["Noir / Blanc", "Black / White"], m: [mBase(false), mMas(6), mCust()] },
     { id: "b2w2", g: 5, N: 8192, cb: 2, l: ["Noir 2 / Blanc 2", "Black 2 / White 2"], m: [mBase(true), mMas(6), mCust()] },
-    { id: "xy", g: 6, N: 4096, cb: 2, l: ["X / Y", "X / Y"], m: [mBase(true), mMas(6), mk("safari", "Safari Amis", "Friend Safari", 5, true), mk("fish", "Pêche enchaînée (20 prises d'affilée ou plus)", "Chain fishing (20+ in a row)", 1, false, { kmax: 99, kl: ["Prises d'affilée", "Catches in a row"], rf: function (h) { return h.k >= 20 ? 41 : 1; } }), mCust()] },
-    { id: "oras", g: 6, N: 4096, cb: 2, l: ["Rubis Oméga / Saphir Alpha", "Omega Ruby / Alpha Sapphire"], m: [mBase(true), mMas(6), mk("safari", "Safari Amis", "Friend Safari", 5, true), mk("fish", "Pêche enchaînée (20 prises d'affilée ou plus)", "Chain fishing (20+ in a row)", 1, false, { kmax: 99, kl: ["Prises d'affilée", "Catches in a row"], rf: function (h) { return h.k >= 20 ? 41 : 1; } }), mCust()] },
+    { id: "xy", g: 6, N: 4096, cb: 2, l: ["X / Y", "X / Y"], m: [mBase(true), mMas(6), mk("safari", "Safari des Amis", "Friend Safari", 5, true), mk("fish", "Pêche enchaînée (20 prises d'affilée ou plus)", "Chain fishing (20+ in a row)", 1, false, { kmax: 99, kl: ["Prises d'affilée", "Catches in a row"], rf: function (h) { return h.k >= 20 ? 41 : 1; } }), mCust()] },
+    { id: "oras", g: 6, N: 4096, cb: 2, l: ["Rubis Oméga / Saphir Alpha", "Omega Ruby / Alpha Sapphire"], m: [mBase(true), mMas(6), mk("fish", "Pêche enchaînée (20 prises d'affilée ou plus)", "Chain fishing (20+ in a row)", 1, false, { kmax: 99, kl: ["Prises d'affilée", "Catches in a row"], rf: function (h) { return h.k >= 20 ? 41 : 1; } }), mCust()] },
     { id: "sm", g: 7, N: 4096, cb: 2, l: ["Soleil / Lune", "Sun / Moon"], m: [mBase(true), mMas(6), mk("sos", "Appels à l'aide (chaîne SOS)", "SOS chain", 1, true, { sel: [tier()] }), mCust()] },
     { id: "usum", g: 7, N: 4096, cb: 2, l: ["Ultra-Soleil / Ultra-Lune", "Ultra Sun / Ultra Moon"], m: [mBase(true), mMas(6), mk("sos", "Appels à l'aide (chaîne SOS)", "SOS chain", 1, true, { sel: [tier()] }), mCust()] },
     { id: "lgpe", g: 7, N: 4096, cb: 2, l: ["Let's Go Pikachu / Évoli", "Let's Go Pikachu / Eevee"], m: [mk("combo", "Combo de captures", "Catch combo", 1, true, { sel: [tier([0, 3, 7, 11]), sel("lure", "Leurre actif", "Lure active", [[0, ["Non", "No"]], [1, ["Oui", "Yes"]]])] }), mCust()] },
@@ -681,9 +700,9 @@ select#lang {
     { id: "bdsp", g: 8, N: 4096, cb: 2, l: ["Diamant Étincelant / Perle Scintillante", "Brilliant Diamond / Shining Pearl"], m: [mBase(false), mMas(6), mRadar8(), mCust()] },
     { id: "pla", g: 8, N: 4096, cb: 3, l: ["Légendes Pokémon : Arceus", "Pokémon Legends: Arceus"], m: [mk("wild", "Rencontre sauvage", "Wild encounter", 1, true, { sel: [
       sel("res", "Recherches", "Research", [[0, ["Aucune", "None"]], [1, ["Niveau 10", "Level 10"]], [3, ["Recherches parfaites", "Perfect research"]]]),
-      sel("out", "Apparitions", "Outbreaks", [[0, ["Aucune", "None"]], [25, ["Apparition massive", "Mass outbreak"]], [12, ["Apparition massive-massive", "Massive mass outbreak"]]])] }), mCust()] },
+      sel("out", "Apparitions", "Outbreaks", [[0, ["Aucune", "None"]], [25, ["Apparition massive", "Mass outbreak"]], [12, ["Mégapparition", "Massive mass outbreak"]]])] }), mCust()] },
     { id: "sv", g: 9, N: 4096, cb: 2, l: ["Écarlate / Violet", "Scarlet / Violet"], m: [mk("wild", "Rencontre sauvage", "Wild encounter", 1, true, { sel: [SPARK(3),
-      sel("out", "Apparition massive", "Mass outbreak", [[0, ["Moins de 30 vaincus ou aucune", "Under 30 defeated or none"]], [1, ["30 à 59 vaincus", "30 to 59 defeated"]], [2, ["60 vaincus ou plus", "60 or more defeated"]]])] }), mMas(6), mk("tera", "Raids Téra", "Tera Raids", 1, true), mCust()] },
+      sel("out", "Apparition massive", "Mass outbreak", [[0, ["Moins de 30 vaincus ou aucune", "Under 30 defeated or none"]], [1, ["30 à 59 vaincus", "30 to 59 defeated"]], [2, ["60 vaincus ou plus", "60 or more defeated"]]])] }), mMas(6), mk("tera", "Raids Téracristal (taux fixe)", "Tera Raids (fixed odds)", 1, false, { pf: function () { return 1 / 4103.05; } }), mCust()] },
     { id: "za", g: 9, N: 4096, cb: 3, l: ["Légendes Pokémon : Z-A", "Pokémon Legends: Z-A"], m: [mk("wild", "Rencontre sauvage", "Wild encounter", 1, true, { sel: [SPARK(3)] }), mk("fossil", "Fossiles ressuscités", "Revived fossils", 1, false), mCust()] }
   ];
   function hgame(id) { for (var i = 0; i < HG.length; i++) if (HG[i].id === id) return HG[i]; return null; }
@@ -714,7 +733,7 @@ select#lang {
     return {
       odd: "1/" + nf(1 / p, 0) + " (" + hpct(p) + ")",
       cum: c > 0.9999 ? "> 99,99 %".replace(",", lang === "fr" ? "," : ".") : nf(c * 100, 1) + " %",
-      need: [0.5, 0.9, 0.99].map(function (q) { return nf(q * 100, 0) + " % : " + nf(huntNeed(p, q), 0); }).join(" · ")
+      need: [0.5, 0.9, 0.99].map(function (q) { return nf(q * 100, 0) + "\u00a0%\u00a0:\u00a0" + nf(huntNeed(p, q), 0); }).join(" · ")
     };
   }
   function cleanHunts(d) {
@@ -724,6 +743,7 @@ select#lang {
       var v = d[k], id = Number(k);
       if (n >= 200 || !(id > 0) || id >= 1e8 || !v || typeof v !== "object") return;
       var G = hgame(v.g), m = hmeth(G, v.m);
+      if (G && !m) m = G.m[0];   // méthode retirée depuis : on garde le compteur
       if (!m) return;
       var h = { g: G.id, m: m.id, o: {}, c: v.c ? 1 : 0, k: 0, x: 4096, n: 0, s: 0, t: 0 };
       m.sel.forEach(function (s) {
@@ -733,22 +753,99 @@ select#lang {
       if (m.kmax) h.k = Math.min(m.kmax, Math.max(0, Math.floor(Number(v.k)) || 0));
       if (m.cust) h.x = Math.min(1e7, Math.max(2, Math.floor(Number(v.x)) || 4096));
       h.n = Math.min(99999999, Math.max(0, Math.floor(Number(v.n)) || 0));
-      var s = Number(v.s); h.s = isFinite(s) ? Math.min(1e7, Math.max(0, s)) : 0;
+      h.q = []; var tot = 0;
+      (Array.isArray(v.q) ? v.q.slice(0, 80) : []).forEach(function (e) {
+        var c = Array.isArray(e) ? Math.floor(Number(e[0])) : 0, w = Array.isArray(e) ? Number(e[1]) : 0;
+        if (c > 0 && w > 0 && w < 20) { h.q.push([c, w]); tot += c; }
+      });
+      if (tot !== h.n) {
+        var s = Number(v.s);
+        h.q = h.n ? [[h.n, isFinite(s) && s > 0 ? Math.min(19, s / h.n) : huntW(h)]] : [];
+      }
+      huntSum(h);
       var t = Number(v.t); h.t = isFinite(t) && t > 0 ? t : 0;
       o[id] = h; n++;
     });
     return o;
   }
-  function saveHunts() { lsSet(HUNT_KEY, hunts); markDirty(); }
-  function mergeHunts(rem, replace) {
-    var r = cleanHunts(rem);
-    if (replace) { hunts = r; return; }
-    Object.keys(r).forEach(function (k) { if (!hunts[k] || r[k].n > hunts[k].n) hunts[k] = r[k]; });
+  function huntSum(h) { h.s = h.q.reduce(function (a, e) { return a + e[0] * e[1]; }, 0); }
+  function huntAdd(h, d) {
+    var q = h.q, last;
+    if (d > 0) {
+      var w = huntW(h); last = q[q.length - 1];
+      if (last && Math.abs(last[1] - w) < 1e-12) last[0] += d; else q.push([d, w]);
+      if (q.length > 60) { var a = q.shift(), b = q[0], c = a[0] + b[0]; b[1] = (a[0] * a[1] + b[0] * b[1]) / c; b[0] = c; }
+    } else {
+      var r = -d;
+      while (r > 0 && q.length) { last = q[q.length - 1]; if (last[0] > r) { last[0] -= r; r = 0; } else { r -= last[0]; q.pop(); } }
+    }
+    h.n += d; huntSum(h);
+  }
+  function cleanEnds(d) {
+    var o = {};
+    if (d && typeof d === "object") Object.keys(d).slice(0, 2000).forEach(function (k) { var id = Number(k), v = Number(d[k]); if (id > 0 && id < 1e8 && v > 0 && isFinite(v)) o[id] = v; });
+    return o;
+  }
+  function storeHunts() { lsSet(HUNT_KEY, hunts); lsSet(HEND_KEY, hend); }
+  function saveHunts() { storeHunts(); markDirty(); }
+  function mergeHunts(rem, ends, replace) {
+    var r = cleanHunts(rem), e = cleanEnds(ends);
+    if (replace) { hunts = r; hend = e; return; }
+    Object.keys(e).forEach(function (k) { hend[k] = Math.max(hend[k] || 0, e[k]); });
+    Object.keys(r).forEach(function (k) {
+      var a = hunts[k], b = r[k];
+      if (!a || b.t > a.t || (b.t === a.t && b.n > a.n)) hunts[k] = b;
+    });
+    Object.keys(hunts).forEach(function (k) { if (hend[k] && hunts[k].t <= hend[k]) delete hunts[k]; });
+  }
+  function endHunt(id) { hend[id] = Math.max(Date.now(), hunts[id].t || 0); delete hunts[id]; delete hexp[id]; }
+  // Shiny obtenu : la chasse se termine et son total reste dans la fiche
+  function finishHunt(id, keep) {
+    var h = hunts[id]; if (!h) return;
+    var d = details[id] || { b: "", o: "" };
+    if (!(keep && d.hn !== undefined)) { d.hn = h.n; d.hm = h.g + "/" + h.m; }
+    details[id] = d; hundo[id] = h; endHunt(id);
+  }
+  function closeCaught(keep) {
+    var c = false;
+    Object.keys(hunts).forEach(function (k) { if (caught.has(Number(k))) { finishHunt(Number(k), keep); c = true; } });
+    if (c) { lsSet(DET_KEY, details); storeHunts(); }
+  }
+  // Shiny démarqué juste après (erreur de clic) : on reprend la chasse là où elle en était
+  function undoFinish(id) {
+    var h = hundo[id]; if (!h || hunts[id]) return;
+    h.t = Math.max(Date.now(), (hend[id] || 0) + 1); hunts[id] = h; delete hundo[id]; delete hend[id];
+    var d = details[id];
+    if (d) { delete d.hn; delete d.hm; if (!d.b && !d.o) delete details[id]; }
+    lsSet(DET_KEY, details); storeHunts();
+  }
+  // Jeux où ce Pokémon peut exister (génération), et présence dans le Pokédex régional (indicatif)
+  var HMETA = { gsc: ["gold-silver", "crystal"], rse: ["ruby-sapphire", "emerald"], frlg: ["firered-leafgreen"], dppt: ["diamond-pearl", "platinum"], hgss: ["heartgold-soulsilver"], bw: ["black-white"], b2w2: ["black-2-white-2"], xy: ["x-y"], oras: ["omega-ruby-alpha-sapphire"], sm: ["sun-moon"], usum: ["ultra-sun-ultra-moon"], lgpe: ["lets-go-pikachu-lets-go-eevee"], swsh: ["sword-shield"], bdsp: ["brilliant-diamond-shining-pearl", "brilliant-diamond-and-shining-pearl"], pla: ["legends-arceus"], sv: ["scarlet-violet"], za: ["legends-za", "legends-z-a"] };
+  function gameOk(p, G) {
+    if (G.g < (p.g || 1)) return false;
+    if (G.id === "lgpe" && !(p.b <= 151 || p.b === 808 || p.b === 809)) return false;
+    if (G.id === "bdsp" && p.b > 493) return false;
+    if (p.f === "gmax") return G.id === "swsh";
+    if (p.f === "mega") return ["xy", "oras", "sm", "usum", "lgpe", "za"].indexOf(G.id) >= 0;
+    if (p.f === "hisui") return G.id === "pla" || G.g >= 9;
+    if (p.fg && G.id === "bdsp") return false;
+    return true;
+  }
+  function gameDex(p, G) {
+    if (!META) return true;
+    var gs = META.filter(function (x) { return HMETA[G.id].indexOf(x.k) >= 0; });
+    return !gs.length || gs.some(function (x) { return x.set.has(p.b); });
+  }
+  function huntGames(p) {
+    var a = HG.filter(function (G) { return gameOk(p, G); });
+    if (!a.length) a = HG;
+    return { dex: a.filter(function (G) { return gameDex(p, G); }), out: a.filter(function (G) { return !gameDex(p, G); }) };
   }
   function huntPref() { var p = lsGet(HPREF_KEY); return { g: p && hgame(p.g) ? p.g : "sv", c: p && p.c ? 1 : 0 }; }
   function newDraft(id) {
-    var pr = huntPref(), G = hgame(pr.g);
-    return fixDraft({ id: id, g: G.id, m: G.m[0].id, o: {}, c: pr.c, k: 0, x: 4096, n: 0, s: 0, t: 0 });
+    var pr = huntPref(), G = hgame(pr.g), p = entry(id);
+    if (p) { var l = huntGames(p); if (l.dex.indexOf(G) < 0) G = l.dex.length ? l.dex[l.dex.length - 1] : l.out.indexOf(G) >= 0 ? G : l.out[l.out.length - 1]; }
+    return fixDraft({ id: id, g: G.id, m: G.m[0].id, o: {}, c: pr.c, k: 0, x: 4096, n: 0, s: 0, q: [], t: 0 });
   }
   function fixDraft(h) {
     var G = hgame(h.g), m = hmeth(G, h.m);
@@ -764,6 +861,8 @@ select#lang {
     var s = huntStats(h), q;
     if ((q = root.querySelector(".hodd"))) q.textContent = s.odd;
     if ((q = root.querySelector(".hcum"))) q.textContent = s.cum;
+    if ((q = root.querySelector(".hsum"))) q.textContent = s.cum + " · 1/" + nf(1 / huntP(h), 0);
+    if ((q = root.querySelector(".hcount"))) q.textContent = nf(h.n, 0);
     if ((q = root.querySelector(".hneed"))) q.textContent = s.need;
     if ((q = root.querySelector(".hn-in")) && document.activeElement !== q) q.value = h.n;
   }
@@ -774,8 +873,8 @@ select#lang {
   }
   function hbump(id, d) {
     var h = hunts[id]; if (!h) return;
-    var nn = Math.max(0, Math.min(99999999, h.n + d)); d = nn - h.n;
-    h.s = Math.max(0, h.s + d * huntW(h)); h.n = nn;
+    d = Math.max(0, Math.min(99999999, h.n + d)) - h.n;
+    if (d) huntAdd(h, d);
     saveHunts(); huntUpdate(id);
   }
   function counterHTML(id) {
@@ -794,21 +893,38 @@ select#lang {
     el.hidden = false;
     var cards = ids.sort(function (a, b) { return (hunts[b].t || 0) - (hunts[a].t || 0); }).map(function (k) {
       var id = Number(k), p = entry(id), h = hunts[k];
-      return '<li class="hcard" data-hid="' + id + '">' +
-        '<button type="button" class="hopen" data-hact="open"><img src="' + (p ? spr2(p, true) : "") + '" alt="" width="48" height="48"><span><b>' + esc(p ? nameOf(p) : "#" + id) + '</b><small>' + esc(methodLabel(h.g, h.m)) + "</small></span></button>" +
-        counterHTML(id) +
+      var nm = p ? nameOf(p) : "#" + id, op = !!hexp[id];
+      return '<li class="hcard" data-hid="' + id + '"><div class="hrow">' +
+        '<button type="button" class="hopen" data-hact="open"><img src="' + (p ? spr2(p, true) : "") + '" alt="" width="40" height="40"><span><b>' + esc(nm) + '</b><small class="hsum"></small></span></button>' +
+        '<b class="hcount"></b>' +
+        '<button type="button" class="hb pri" data-hact="plus" aria-label="' + esc("+1 : " + nm) + '">+1</button>' +
+        '<button type="button" class="hb" data-hact="more" aria-expanded="' + op + '" aria-label="' + esc(H("Détails de la chasse : ", "Hunt details: ") + nm) + '">⋯</button></div>' +
+        '<div class="hmore"' + (op ? "" : " hidden") + '><small class="hmeth">' + esc(methodLabel(h.g, h.m)) + "</small>" + counterHTML(id) +
         '<p class="hline"><span>' + esc(H("Par rencontre", "Per encounter")) + ' : <b class="hodd"></b></span><span>' + esc(H("Chance cumulée", "Cumulative chance")) + ' : <b class="hcum"></b></span></p>' +
-        '<div class="hbtns"><button type="button" class="hb pri" data-hact="found">' + esc(H("Trouvé !", "Found it!")) + '</button><button type="button" class="hb" data-hact="stop">' + esc(H("Arrêter", "Stop")) + "</button></div></li>";
+        '<div class="hbtns"><button type="button" class="hb pri" data-hact="found">' + esc(H("Trouvé !", "Found it!")) + '</button><button type="button" class="hb" data-hact="stop">' + esc(H("Arrêter", "Stop")) + "</button></div></div></li>";
     }).join("");
-    el.innerHTML = '<h2 id="hunts-h">' + esc(H("Chasses en cours", "Hunts in progress")) + " (" + ids.length + ')</h2><ul class="hcards" aria-labelledby="hunts-h">' + cards + "</ul>";
+    el.innerHTML = '<h2><button type="button" class="sectog" id="b-hunts" aria-expanded="' + !settings.hhunts + '">' + esc(H("Chasses en cours", "Hunts in progress")) + " (" + ids.length + ')</button></h2><ul class="hcards" id="hlist" aria-labelledby="b-hunts"' + (settings.hhunts ? " hidden" : "") + ">" + cards + "</ul>";
     ids.forEach(function (k) { var r = el.querySelector('[data-hid="' + k + '"]'); if (r) huntFill(r, hunts[k]); });
   }
   function huntSelect(idAttr, label, opts, cur, extra) {
     return '<label class="dfield"><span>' + esc(label) + "</span><select " + idAttr + (extra || "") + ">" +
       opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(cur) ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select></label>";
   }
+  function huntGameSelect(p, cur) {
+    var l = huntGames(p), G = hgame(cur);
+    if (l.dex.indexOf(G) < 0 && l.out.indexOf(G) < 0) l.out.push(G);
+    var opt = function (g) { return '<option value="' + g.id + '"' + (g.id === cur ? " selected" : "") + ">" + esc(HL(g.l)) + "</option>"; };
+    var grp = function (label, a) { return a.length ? '<optgroup label="' + esc(label) + '">' + a.map(opt).join("") + "</optgroup>" : ""; };
+    return '<label class="dfield"><span>' + esc(H("Jeu", "Game")) + '</span><select id="h-g">' +
+      (l.out.length ? grp(H("Dans le Pokédex du jeu", "In the game's Pokédex"), l.dex) + grp(H("Hors Pokédex du jeu (à vérifier)", "Not in the game's Pokédex (check first)"), l.out) : l.dex.map(opt).join("")) + "</select></label>";
+  }
   function renderHuntSec() {
     var el = $("hsec"); if (!el) return;
+    var ae = document.activeElement, fsel = ae && el.contains(ae) ? (ae.id ? "#" + ae.id : ae.dataset.k ? '[data-k="' + ae.dataset.k + '"]' : "") : "";
+    drawHuntSec(el);
+    var fe = fsel && el.querySelector(fsel); if (fe) fe.focus();
+  }
+  function drawHuntSec(el) {
     var id = selected, p = id && entry(id);
     if (!p || excluded.has(id)) { el.innerHTML = ""; el.removeAttribute("data-hid"); return; }
     var d = details[id];
@@ -821,7 +937,7 @@ select#lang {
     var h = act ? hunts[id] : (hdraft && hdraft.id === id ? hdraft : (hdraft = newDraft(id)));
     var G = hgame(h.g), m = hmeth(G, h.m);
     var html = '<h3 class="hh">' + esc(H("Chasse au shiny", "Shiny hunt")) + "</h3>";
-    html += huntSelect('id="h-g"', H("Jeu", "Game"), HG.map(function (g) { return [g.id, HL(g.l)]; }), h.g);
+    html += huntGameSelect(p, h.g);
     html += huntSelect('id="h-m"', H("Méthode", "Method"), G.m.map(function (x) { return [x.id, HL(x.l)]; }), h.m);
     m.sel.forEach(function (s) { html += huntSelect('class="hsel"', HL(s.l), s.o.map(function (op) { return [op[0], HL(op[1])]; }), h.o[s.k], ' data-k="' + s.k + '"'); });
     if (m.kmax) html += '<label class="dfield"><span>' + esc(HL(m.kl)) + '</span><input id="h-k" type="number" min="0" max="' + m.kmax + '" step="1" value="' + h.k + '"></label>';
@@ -846,23 +962,23 @@ select#lang {
     var root = b.closest("[data-hid]"), a = b.dataset.hact;
     var id = root ? Number(root.dataset.hid) : selected;
     if (a === "open") { selected = id; render(); renderDetail(); }
+    else if (a === "more") { hexp[id] = !hexp[id]; b.setAttribute("aria-expanded", String(hexp[id])); root.querySelector(".hmore").hidden = !hexp[id]; }
     else if (a === "plus") hbump(id, 1);
     else if (a === "plus10") hbump(id, 10);
     else if (a === "minus") hbump(id, -1);
     else if (a === "start" && selected && !hunts[selected]) {
       var dr = hdraft && hdraft.id === selected ? hdraft : newDraft(selected);
-      hunts[selected] = cleanHunts((function () { var q = {}; q[selected] = { g: dr.g, m: dr.m, o: dr.o, c: dr.c, k: dr.k, x: dr.x, n: 0, s: 0, t: Date.now() }; return q; })())[selected];
+      dr.n = 0; dr.s = 0; dr.q = []; dr.t = Math.max(Date.now(), (hend[selected] || 0) + 1);
+      var one = {}; one[selected] = dr; hunts[selected] = cleanHunts(one)[selected]; delete hend[selected]; delete hundo[selected];
       hdraft = null; saveHunts(); renderHuntSec(); renderHunts(true);
     } else if (a === "stop") {
       if (!hunts[id] || !confirm(H("Arrêter cette chasse ? Le compteur sera perdu.", "Stop this hunt? The counter will be lost."))) return;
-      delete hunts[id]; saveHunts(); renderHunts(true); renderHuntSec();
+      endHunt(id); saveHunts(); renderHunts(true); renderHuntSec();
     } else if (a === "found") {
-      var h = hunts[id]; if (!h) return;
-      var dd = details[id] || { b: "", o: "" };
-      dd.hn = h.n; dd.hm = h.g + "/" + h.m; details[id] = dd;
-      caught.add(id); owned.add(id); delete hunts[id];
-      saveDetails(); saveCaught(); saveOwned(); saveHunts();
-      render(); renderHunts(true); renderDetail();
+      if (!hunts[id]) return;
+      caught.add(id); owned.add(id);
+      saveCaught(); saveOwned();
+      render(); renderDetail();
     }
   });
   document.addEventListener("change", function (e) {
@@ -886,9 +1002,12 @@ select#lang {
     var m = hmeth(hgame(h.g), h.m);
     if (m && m.kmax) h.k = Math.min(h.k, m.kmax);
     if (id === "h-g" || id === "h-c") lsSet(HPREF_KEY, { g: h.g, c: h.c });
-    if (hunts[selected]) { var cl = cleanHunts((function () { var q = {}; q[selected] = h; return q; })())[selected]; if (cl) { cl.n = h.n; cl.s = h.s; cl.t = h.t; hunts[selected] = cl; } saveHunts(); renderHunts(true); }
-    renderHuntSec();
+    if (hunts[selected]) { var cl = cleanHunts((function () { var q = {}; q[selected] = h; return q; })())[selected]; if (cl) { hunts[selected] = cl; } saveHunts(); renderHunts(true); }
+    // Champs numériques : pas de redessin, sinon le clic suivant sur un bouton serait perdu
+    if (id === "h-k" || id === "h-x") { t0.value = id === "h-k" ? h.k : h.x; huntFill($("hsec"), hunts[selected] || h); }
+    else renderHuntSec();
   });
+  hend = cleanEnds(lsGet(HEND_KEY));
   hunts = cleanHunts(lsGet(HUNT_KEY));
   var renderBase = render;
   render = function () { renderBase.apply(this, arguments); renderHunts(false); };
@@ -996,10 +1115,10 @@ select#lang {
   // ---------- Stockage local ----------
   function lsGet(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function saveCaught() { lsSet(CAUGHT_KEY, Array.from(caught)); markDirty(); }
+  function saveCaught() { closeCaught(false); lsSet(CAUGHT_KEY, Array.from(caught)); markDirty(); }
   function saveExcluded() { lsSet(EXCLUDED_KEY, Array.from(excluded)); markDirty(); }
   function saveOwned() { lsSet(OWNED_KEY, Array.from(owned)); markDirty(); }
-  function cacheWrite() { lsSet(CACHE_KEY, { v: 4, ex: exList, total: total, complete: complete, species: S, meta: META ? META.map(strip) : null }); }
+  function cacheWrite() { lsSet(CACHE_KEY, { v: 4, dv: dataV, ex: exList, total: total, complete: complete, species: S, meta: META ? META.map(strip) : null }); }
   function strip(g) { return { k: g.k, g: g.g, o: g.o, v: g.v, d: g.d }; }
 
   var saved = lsGet(CAUGHT_KEY) || lsGet("pokedex-shiny.caught.v1");
@@ -1008,9 +1127,10 @@ select#lang {
   if (Array.isArray(savedEx)) excluded = new Set(savedEx.filter(function (n) { return Number.isInteger(n) && n > 0; }));
   var savedOw = lsGet(OWNED_KEY);
   if (Array.isArray(savedOw)) owned = new Set(savedOw.filter(function (n) { return Number.isInteger(n) && n > 0; }));
+  var dataV = "", forceApi = false;
   var cached = lsGet(CACHE_KEY);
   if (cached && cached.v === 4) {
-    S = cached.species || {}; total = cached.total || 0; complete = !!cached.complete; exList = cached.ex || [];
+    dataV = cached.dv || ""; S = cached.species || {}; total = cached.total || 0; complete = !!cached.complete; exList = cached.ex || [];
     if (cached.meta) { META = cached.meta; META.forEach(function (g) { g.set = new Set(g.d); }); }
   }
 
@@ -1051,7 +1171,7 @@ select#lang {
   // Une espèce donne une entrée de base plus une entrée par forme alternative (id PokeAPI du Pokémon, 10001 et plus)
   function compact(s) {
     var n = {};
-    (s.names || []).forEach(function (x) { if (KEEP.indexOf(x.language.name) >= 0) n[x.language.name] = x.name; });
+    (s.names || []).forEach(function (x) { var lk = langKey(x.language.name); if (lk) n[lk] = x.name; });
     var gen = idFrom(s.generation.url), l = s.is_legendary ? 1 : 0, m = s.is_mythical ? 1 : 0;
     var out = [{ id: s.id, b: s.id, s: s.name, g: gen, l: l, m: m, n: n, f: "", x: "", fg: 0 }];
     if (s.has_gender_differences) out.push({ id: FEMALE_BASE + s.id, b: s.id, s: s.name + "-female", g: gen, l: l, m: m, n: n, f: "female", x: "female", fg: 0, sp: "female/" + s.id });
@@ -1136,7 +1256,7 @@ select#lang {
     await pool(Object.keys(verUrls), 8, async function (u) {
       var v = await getJSON(u);
       var n = {};
-      (v.names || []).forEach(function (x) { if (KEEP.indexOf(x.language.name) >= 0) n[x.language.name] = x.name; });
+      (v.names || []).forEach(function (x) { var lk = langKey(x.language.name); if (lk) n[lk] = x.name; });
       vnames[idFrom(u)] = { id: v.id, s: v.name, n: n };
     });
 
@@ -1213,7 +1333,7 @@ select#lang {
   function avail(p, grp) {
     if (!grp.set.has(p.b)) return false;
     if (!p.f || p.f === "other") return true;
-    if (p.f === "mega") return /^(x-y|omega-ruby|lets-go)/.test(grp.k) || grp.k.indexOf("z-a") >= 0;
+    if (p.f === "mega") return /^(x-y|omega-ruby|lets-go)/.test(grp.k) || /z-?a$/.test(grp.k);
     if (p.f === "gmax") return grp.k === "sword-shield";
     if (p.f === "hisui") return grp.k.indexOf("legends-arceus") >= 0 || grp.g >= 9;
     return grp.g >= p.fg;
@@ -1326,9 +1446,22 @@ select#lang {
     renderFilters(list, exCount);
     var shown = filtered(all);
     var base = f.st === "excluded" ? exCount : list.length;
-    $("grid").innerHTML = shown.map(tileHTML).join("");
+    drawGrid(shown);
     $("empty").hidden = shown.length > 0 || all.length === 0;
     $("count").textContent = t("count").replace("{n}", shown.length).replace("{t}", base);
+  }
+  // Même liste de cases qu'avant : on ne remplace que celles qui ont changé
+  var gridKey = null, gridTiles = [];
+  function drawGrid(shown) {
+    var el = $("grid"), tiles = shown.map(tileHTML), key = shown.map(function (p) { return p.id; }).join(",");
+    if (key !== gridKey || el.children.length !== tiles.length) el.innerHTML = tiles.join("");
+    else tiles.forEach(function (h, i) {
+      if (h === gridTiles[i]) return;
+      var old = el.children[i], ae = document.activeElement, act = ae && old.contains(ae) ? ae.dataset.act : "";
+      old.outerHTML = h;
+      var nb = act && el.children[i].querySelector('[data-act="' + act + '"]'); if (nb) nb.focus();
+    });
+    gridKey = key; gridTiles = tiles;
   }
   function scheduleRender() {
     if (renderTimer) return;
@@ -1404,7 +1537,7 @@ select#lang {
   }
 
   function toggle(id) {
-    if (caught.has(id)) caught.delete(id); else { caught.add(id); owned.add(id); }
+    if (caught.has(id)) { caught.delete(id); undoFinish(id); } else { caught.add(id); owned.add(id); }
     saveCaught(); saveOwned();
     render(); renderDetail();
     var b = document.querySelector('.tile[data-id="' + id + '"] .mark');
@@ -1435,6 +1568,7 @@ select#lang {
     if (e.target.closest && e.target.closest("#b-menu, #b-menu-close")) { var mo = $("menu"); setMenu(mo ? mo.hidden : false); return; }
     if (e.target.id === "menubd") { setMenu(false); return; }
     if (e.target.closest && e.target.closest("#b-gens")) { settings.hgens = settings.hgens ? 0 : 1; saveSettings(); applyFold(); return; }
+    if (e.target.closest && e.target.closest("#b-hunts")) { settings.hhunts = settings.hhunts ? 0 : 1; saveSettings(); applyFold(); return; }
     if (e.target.closest && e.target.closest("#b-filt")) { settings.hfilt = settings.hfilt ? 0 : 1; saveSettings(); applyFold(); return; }
     if (e.target.closest && e.target.closest("#b-legal")) { setLegal(true); return; }
     if (e.target.id === "legalbd" || (e.target.closest && e.target.closest("#b-legal-close"))) { setLegal(false); return; }
@@ -1462,6 +1596,7 @@ select#lang {
     if (e.target.id === "b-import") $("file").click();
     if (e.target.id === "b-refresh") {
       try { localStorage.removeItem(CACHE_KEY); } catch (er) {}
+      forceApi = true; dataV = DATA_V;
       S = {}; META = null; complete = false; total = 0; exList = []; render(); renderDetail(); renderDiag(); start();
     }
   });
@@ -1538,7 +1673,11 @@ select#lang {
         if (Array.isArray(arr)) arr.slice(0, 20000).forEach(function (n) { if (okId(n)) caught.add(n); });
         if (!Array.isArray(d) && Array.isArray(d.excluded)) d.excluded.slice(0, 20000).forEach(function (n) { if (okId(n)) excluded.add(n); });
         if (!Array.isArray(d) && Array.isArray(d.owned)) d.owned.slice(0, 20000).forEach(function (n) { if (okId(n)) owned.add(n); });
-        if (!Array.isArray(d) && d.details) { applyExtra({ details: d.details }, false); saveDetails(); }
+        if (!Array.isArray(d) && (d.details || d.hunts)) {
+          var hi = cleanHunts(d.hunts);   // une chasse arrêtée puis réimportée repart, sauf si le shiny est déjà obtenu
+          Object.keys(hi).forEach(function (k) { if (caught.has(Number(k))) delete hi[k]; else if (!hunts[k]) hi[k].t = Math.max(Date.now(), (hend[k] || 0) + 1); });
+          applyExtra({ details: d.details, hunts: hi }, false); saveDetails(); saveHunts();
+        }
         saveCaught(); saveExcluded(); saveOwned(); render(); renderDetail();
       } catch (er) {}
     };
@@ -1557,7 +1696,7 @@ select#lang {
   }, true);
 
   // ---------- Réglages : interface, marquage par lot, CSV ----------
-  var LEGAL = { fr: "<h2 id=\"legal-title\">Mentions légales et confidentialité</h2>\n<h3>Éditeur</h3><p>MyShinydex est un site personnel non professionnel, édité par Nbnnews. Contact : <a href=\"mailto:contact@myshinydex.com\">contact@myshinydex.com</a>.</p>\n<h3>Hébergement</h3><p>GitHub, Inc., 88 Colin P. Kelly Jr Street, San Francisco, CA 94107, États-Unis (GitHub Pages).</p>\n<h3>Données personnelles</h3>\n<ul><li><b>Sans compte</b> : ta collection reste uniquement dans ton navigateur (stockage local). Rien n'est envoyé à nos serveurs.</li>\n<li><b>Avec la synchronisation</b> : on conserve ton adresse e-mail (pour t'identifier) et ta progression (captures, réglages). Ces données sont stockées chez Supabase, dans l'Union européenne (Irlande). Les e-mails de connexion sont envoyés via Brevo. Avec « Continuer avec Google », on reçoit seulement ton adresse e-mail, jamais ton mot de passe.</li>\n<li><b>Finalité</b> : synchroniser ta collection entre tes appareils. Pas de publicité, pas de statistiques de suivi, aucune revente de données.</li>\n<li><b>Durée</b> : tant que ton compte existe. Pour le supprimer avec tes données, utilise « Supprimer mon compte » dans le menu (suppression immédiate), ou écris à <a href=\"mailto:contact@myshinydex.com\">contact@myshinydex.com</a> depuis l'adresse du compte.</li>\n<li><b>Tes droits</b> : accès, rectification, effacement, opposition, portabilité (l'export CSV est disponible dans l'appli). Tu peux aussi saisir la CNIL (cnil.fr).</li></ul>\n<h3>Stockage local</h3><p>Le site utilise le stockage de ton navigateur uniquement pour fonctionner (collection, réglages, langue, session). Il n'y a pas de cookie de suivi, donc pas de bandeau de consentement.</p>\n<h3>Services tiers</h3><p>Pour s'afficher, la page charge des fichiers depuis PokeAPI (pokeapi.co), GitHub (images), jsDelivr (bibliothèque de synchronisation) et Google Fonts (polices). Ces services reçoivent l'adresse IP du visiteur pour envoyer les fichiers.</p>\n<h3>Propriété</h3><p>Pokémon, ses noms et ses images sont des marques de Nintendo, Creatures Inc., GAME FREAK inc. et The Pokémon Company. MyShinydex est un projet de fan gratuit, non affilié à ces sociétés et non approuvé par elles. Le lien Ko-fi permet seulement un don volontaire, sans contrepartie.</p>", en: "<h2 id=\"legal-title\">Legal notice and privacy</h2>\n<h3>Publisher</h3><p>MyShinydex is a personal, non-professional website published by Nbnnews. Contact: <a href=\"mailto:contact@myshinydex.com\">contact@myshinydex.com</a>.</p>\n<h3>Hosting</h3><p>GitHub, Inc., 88 Colin P. Kelly Jr Street, San Francisco, CA 94107, USA (GitHub Pages).</p>\n<h3>Personal data</h3>\n<ul><li><b>Without an account</b>: your collection stays only in your browser (local storage). Nothing is sent to our servers.</li>\n<li><b>With sync</b>: we keep your email address (to identify you) and your progress (catches, settings). This data is stored at Supabase, in the European Union (Ireland). Sign-in emails are sent through Brevo. With \"Continue with Google\", we only receive your email address, never your password.</li>\n<li><b>Purpose</b>: syncing your collection across your devices. No ads, no tracking analytics, no resale of data.</li>\n<li><b>Retention</b>: as long as your account exists. To delete it with your data, use \"Delete my account\" in the menu (immediate), or email <a href=\"mailto:contact@myshinydex.com\">contact@myshinydex.com</a> from the account's address.</li>\n<li><b>Your rights</b>: access, rectification, erasure, objection, portability (CSV export is available in the app). You may also contact your data protection authority (in France, the CNIL, cnil.fr).</li></ul>\n<h3>Local storage</h3><p>The site uses your browser's storage only to work (collection, settings, language, session). There are no tracking cookies, so no consent banner.</p>\n<h3>Third-party services</h3><p>To display, the page loads files from PokeAPI (pokeapi.co), GitHub (images), jsDelivr (sync library) and Google Fonts (fonts). These services receive the visitor's IP address to deliver the files.</p>\n<h3>Ownership</h3><p>Pokémon, its names and images are trademarks of Nintendo, Creatures Inc., GAME FREAK inc. and The Pokémon Company. MyShinydex is a free fan project, not affiliated with or endorsed by these companies. The Ko-fi link is only a voluntary donation, with nothing in return.</p>" };
+  var LEGAL = { fr: "<h2 id=\"legal-title\">Mentions légales et confidentialité</h2>\n<h3>Éditeur</h3><p>MyShinydex est un site personnel non professionnel, édité par Nbnnews. Contact : <a href=\"mailto:contact@myshinydex.com\">contact@myshinydex.com</a>.</p>\n<h3>Hébergement</h3><p>GitHub, Inc., 88 Colin P. Kelly Jr Street, San Francisco, CA 94107, États-Unis (GitHub Pages).</p>\n<h3>Données personnelles</h3>\n<ul><li><b>Sans compte</b> : ta collection reste uniquement dans ton navigateur (stockage local). Rien n'est envoyé à nos serveurs.</li>\n<li><b>Avec la synchronisation</b> : on conserve ton adresse e-mail (pour t'identifier) et ta progression (captures, chasses, réglages). Ces données sont stockées chez Supabase, dans l'Union européenne (Irlande). Les e-mails de connexion sont envoyés via Brevo. Avec « Continuer avec Google », on reçoit seulement ton adresse e-mail, jamais ton mot de passe.</li>\n<li><b>Finalité</b> : synchroniser ta collection entre tes appareils. Pas de publicité, pas de statistiques de suivi, aucune revente de données.</li>\n<li><b>Durée</b> : tant que ton compte existe. Pour le supprimer avec tes données, utilise « Supprimer mon compte » dans le menu (suppression immédiate), ou écris à <a href=\"mailto:contact@myshinydex.com\">contact@myshinydex.com</a> depuis l'adresse du compte.</li>\n<li><b>Tes droits</b> : accès, rectification, effacement, opposition, portabilité (l'export CSV est disponible dans l'appli). Tu peux aussi saisir la CNIL (cnil.fr).</li></ul>\n<h3>Stockage local</h3><p>Le site utilise le stockage de ton navigateur uniquement pour fonctionner (collection, réglages, langue, session). Il n'y a pas de cookie de suivi, donc pas de bandeau de consentement.</p>\n<h3>Services tiers</h3><p>Pour s'afficher, la page charge des fichiers depuis PokeAPI (pokeapi.co), GitHub (images), jsDelivr (bibliothèque de synchronisation) et Google Fonts (polices). Ces services reçoivent l'adresse IP du visiteur pour envoyer les fichiers.</p>\n<h3>Propriété</h3><p>Pokémon, ses noms et ses images sont des marques de Nintendo, Creatures Inc., GAME FREAK inc. et The Pokémon Company. MyShinydex est un projet de fan gratuit, non affilié à ces sociétés et non approuvé par elles. Le lien Ko-fi permet seulement un don volontaire, sans contrepartie.</p>", en: "<h2 id=\"legal-title\">Legal notice and privacy</h2>\n<h3>Publisher</h3><p>MyShinydex is a personal, non-professional website published by Nbnnews. Contact: <a href=\"mailto:contact@myshinydex.com\">contact@myshinydex.com</a>.</p>\n<h3>Hosting</h3><p>GitHub, Inc., 88 Colin P. Kelly Jr Street, San Francisco, CA 94107, USA (GitHub Pages).</p>\n<h3>Personal data</h3>\n<ul><li><b>Without an account</b>: your collection stays only in your browser (local storage). Nothing is sent to our servers.</li>\n<li><b>With sync</b>: we keep your email address (to identify you) and your progress (catches, hunts, settings). This data is stored at Supabase, in the European Union (Ireland). Sign-in emails are sent through Brevo. With \"Continue with Google\", we only receive your email address, never your password.</li>\n<li><b>Purpose</b>: syncing your collection across your devices. No ads, no tracking analytics, no resale of data.</li>\n<li><b>Retention</b>: as long as your account exists. To delete it with your data, use \"Delete my account\" in the menu (immediate), or email <a href=\"mailto:contact@myshinydex.com\">contact@myshinydex.com</a> from the account's address.</li>\n<li><b>Your rights</b>: access, rectification, erasure, objection, portability (CSV export is available in the app). You may also contact your data protection authority (in France, the CNIL, cnil.fr).</li></ul>\n<h3>Local storage</h3><p>The site uses your browser's storage only to work (collection, settings, language, session). There are no tracking cookies, so no consent banner.</p>\n<h3>Third-party services</h3><p>To display, the page loads files from PokeAPI (pokeapi.co), GitHub (images), jsDelivr (sync library) and Google Fonts (fonts). These services receive the visitor's IP address to deliver the files.</p>\n<h3>Ownership</h3><p>Pokémon, its names and images are trademarks of Nintendo, Creatures Inc., GAME FREAK inc. and The Pokémon Company. MyShinydex is a free fan project, not affiliated with or endorsed by these companies. The Ko-fi link is only a voluntary donation, with nothing in return.</p>" };
   function setLegal(open) {
     var m = $("legal"), b = $("legalbd");
     if (open) { setMenu(false); $("legal-body").innerHTML = LEGAL[lang === "fr" ? "fr" : "en"]; }
@@ -1590,6 +1729,9 @@ select#lang {
   }
   function applyFold() {
     var g = $("gens"), fl = $("filters"), bg = $("b-gens"), bf = $("b-filt");
+    var hl = $("hlist"), bh = $("b-hunts");
+    if (hl) hl.hidden = !!settings.hhunts;
+    if (bh) bh.setAttribute("aria-expanded", String(!settings.hhunts));
     if (g) g.hidden = !!settings.hgens;
     if (fl) fl.hidden = !!settings.hfilt;
     if (bg) bg.setAttribute("aria-expanded", String(!settings.hgens));
@@ -1598,9 +1740,9 @@ select#lang {
   function applyExtra(x, replace) {
     if (!x || typeof x !== "object") return;
     var d = cleanDetails(x.details);
-    if (replace) details = d; else Object.keys(d).forEach(function (k) { if (!details[k]) details[k] = d[k]; });
+    if (replace) details = d; else Object.keys(d).forEach(function (k) { if (!details[k]) details[k] = d[k]; else if (details[k].hn === undefined && d[k].hn !== undefined) { details[k].hn = d[k].hn; if (d[k].hm) details[k].hm = d[k].hm; } });
     if (replace && x.settings && typeof x.settings === "object") { SETKEYS.forEach(function (k) { settings[k] = x.settings[k] ? 1 : 0; }); if (x.settings.size) settings.size = clampSize(x.settings.size); if (STYLES.indexOf(x.settings.style) >= 0) settings.style = x.settings.style; if (x.settings.sprite === "2d" || x.settings.sprite === "3d") settings.sprite = x.settings.sprite; }
-    if (x.hunts && typeof x.hunts === "object") { mergeHunts(x.hunts, replace); lsSet(HUNT_KEY, hunts); renderHunts(true); }
+    if (x.hunts && typeof x.hunts === "object") { mergeHunts(x.hunts, x.hend, replace); closeCaught(true); storeHunts(); renderHunts(true); }
     lsSet(DET_KEY, details); lsSet(SET_KEY, settings);
     syncSettingsUI();
     if (settings.ball) loadBallNames();
@@ -1610,7 +1752,7 @@ select#lang {
     if (!todo.length) return;
     await pool(todo, 6, async function (b) {
       var it = await getJSON(API + "/item/" + b), n = {};
-      (it.names || []).forEach(function (x) { if (KEEP.indexOf(x.language.name) >= 0) n[x.language.name] = x.name; });
+      (it.names || []).forEach(function (x) { var lk = langKey(x.language.name); if (lk) n[lk] = x.name; });
       ballNames[b] = n;
     }, []);
     lsSet(BALLN_KEY, ballNames);
@@ -1727,7 +1869,7 @@ select#lang {
   }
 
   function exportData() {
-    var blob = new Blob([JSON.stringify({ app: "pokedex-shiny", caught: Array.from(caught).sort(function (a, b) { return a - b; }), excluded: Array.from(excluded).sort(function (a, b) { return a - b; }), owned: Array.from(owned).sort(function (a, b) { return a - b; }), details: details, settings: settings })], { type: "application/json" });
+    var blob = new Blob([JSON.stringify({ app: "pokedex-shiny", caught: Array.from(caught).sort(function (a, b) { return a - b; }), excluded: Array.from(excluded).sort(function (a, b) { return a - b; }), owned: Array.from(owned).sort(function (a, b) { return a - b; }), details: details, settings: settings, hunts: hunts })], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "pokedex-shiny.json";
     document.body.appendChild(a); a.click(); a.remove();
@@ -1812,7 +1954,7 @@ select#lang {
 
   async function pushNow() {
     var stamp = getMeta().changedAt, now = Date.now();
-    var row = { user_id: uid, owned: arr(owned), caught: arr(caught), excluded: arr(excluded), extra: { details: details, settings: settings, hunts: hunts }, updated_at: new Date(now).toISOString() };
+    var row = { user_id: uid, owned: arr(owned), caught: arr(caught), excluded: arr(excluded), extra: { details: details, settings: settings, hunts: hunts, hend: hend }, updated_at: new Date(now).toISOString() };
     var res = await sb.from("progress").upsert(row, { onConflict: "user_id" });
     if (res.error) throw res.error;
     var m = getMeta(); m.uid = uid; m.last = now;
@@ -1936,12 +2078,43 @@ select#lang {
   });
 
   // ---------- Démarrage ----------
-  function start() {
+  // Fichier préparé à l'avance : une requête au lieu de plus de mille. En cas d'échec, on passe par PokeAPI.
+  async function loadBundle() {
+    if (forceApi || dataV === DATA_V) return;
+    try {
+      var r = await fetch("data.json?v=" + DATA_V);
+      if (!r.ok) return;
+      var d = await r.json();
+      if (!d || !d.species || !Array.isArray(d.meta) || !(d.total > 0)) return;
+      Object.keys(d.species).forEach(function (k) { S[k] = d.species[k]; });
+      total = Math.max(total, d.total); exList = d.ex || []; complete = true; dataV = DATA_V;
+      META = d.meta; META.forEach(function (g) { g.set = new Set(g.d); });
+      cacheWrite(); renderDiag(); render(); renderDetail();
+    } catch (e) {}
+  }
+  // Une fois par jour : nouvelles espèces ajoutées à PokeAPI depuis la préparation du fichier
+  async function checkNew() {
+    if (!complete || forceApi || Date.now() - (Number(lsGet(CHECK_KEY)) || 0) < 864e5) return;
+    try {
+      var list = await getJSON(API + "/pokemon-species?limit=5000", 1);
+      var todo = list.results.map(function (r) { return idFrom(r.url); }).filter(function (id) { return id && !S[id]; });
+      if (todo.length) {
+        var fails = [];
+        await pool(todo, 8, async function (id) { compact(await getJSON(API + "/pokemon-species/" + id)).forEach(function (e) { S[e.id] = e; }); }, fails);
+        total = list.results.length; cacheWrite(); render();
+        if (fails.length) return;
+      }
+      lsSet(CHECK_KEY, Date.now());
+    } catch (e) {}
+  }
+  async function start() {
+    await loadBundle();
     var work = [];
     if (!complete) work.push(loadSpecies().catch(function () { showErr(); }));
     else $("loader").hidden = true;
     if (!META) work.push(loadMeta().catch(function () {}));
-    return Promise.all(work);
+    await Promise.all(work);
+    checkNew();
   }
   $("lang").innerHTML = LANGS.map(function (l) { return '<option value="' + l[0] + '">' + esc(l[1]) + "</option>"; }).join("");
   $("lang").value = lang;

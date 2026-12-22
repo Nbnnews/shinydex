@@ -80,6 +80,13 @@ jobs:
               print("Réglages Supabase injectés.")
 
           pathlib.Path("dist/index.html").write_text(html, encoding="utf-8")
+
+          # Données Pokémon préparées à l'avance (sans elles, la page interroge PokeAPI)
+          data = pathlib.Path("data.json").read_text(encoding="utf-8")
+          d = json.loads(data)
+          if len(d["species"]) < 1025 or not d["meta"]:
+              fail("data.json est incomplet")
+          pathlib.Path("dist/data.json").write_text(data, encoding="utf-8")
           PY
 
       - name: Préparer Pages
