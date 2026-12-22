@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.myshinydex.app",
+      "sha256_cert_fingerprints": [
+        "56:F8:9D:9A:74:23:05:E7:1B:53:B1:CE:C5:A6:6A:EA:C0:38:AB:CF:6A:CF:E0:B6:6F:6F:FA:0B:58:A5:E4:ED"
+      ]
+    }
+  }
+]

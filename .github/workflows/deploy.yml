@@ -87,6 +87,12 @@ jobs:
           if len(d["species"]) < 1025 or not d["meta"]:
               fail("data.json est incomplet")
           pathlib.Path("dist/data.json").write_text(data, encoding="utf-8")
+
+          # Lien entre le site et l'appli Android (plein écran). Dossier caché : upload-pages-artifact doit rester en v3
+          links = pathlib.Path("assetlinks.json").read_text(encoding="utf-8")
+          json.loads(links)
+          pathlib.Path("dist/.well-known").mkdir(exist_ok=True)
+          pathlib.Path("dist/.well-known/assetlinks.json").write_text(links, encoding="utf-8")
           PY
 
       - name: Préparer Pages
@@ -119,4 +125,8 @@ jobs:
         run: |
           curl -fsSL --retry 6 --retry-delay 5 --retry-all-errors "$PAGE_URL" -o page.html
           grep -q "Pokédex" page.html
+          curl -fsSL --retry 6 --retry-delay 5 --retry-all-errors "${PAGE_URL%/}/data.json" -o data-live.json
+          python3 -c "import json; assert len(json.load(open('data-live.json'))['species']) >= 1025"
+          curl -fsS --retry 6 --retry-delay 5 --retry-all-errors -w "assetlinks : %{http_code} %{content_type}\n" "https://myshinydex.com/.well-known/assetlinks.json" -o links-live.json
+          cmp links-live.json assetlinks.json
           echo "Page en ligne : $PAGE_URL"
